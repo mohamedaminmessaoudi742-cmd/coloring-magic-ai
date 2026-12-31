@@ -57,6 +57,39 @@ export default {
         return json({ error: refunded ? "Image generation is temporarily unavailable. Your daily generation credit was refunded." : "Image generation failed. We could not confirm the credit refund; check your remaining credits before retrying." }, 503);
       }
     }
+    if (url.pathname === "/api/series-generate") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      let body;
+      try { body = await readJsonLimited(request); } catch (error) { return json({ error: error.message || "Invalid JSON." }, error.status || 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Request body must be a JSON object." }, 400);
+      const task = body.task === "episode" ? "episode" : body.task === "bible" ? "bible" : "";
+      const title = typeof body.title === "string" ? body.title.trim().slice(0,100) : "";
+      const idea = typeof body.idea === "string" ? body.idea.trim().slice(0,1600) : "";
+      if (!task || !title || !idea) return json({ error: "Please provide a task, series title and story idea." }, 400);
+      if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Cloudflare Workers AI is not configured on this deployment." }, 503);
+      let limit;
+      try { limit = await enforceAiLimit(request, env, "series"); } catch { return json({ error: "Generation protection is temporarily unavailable." }, 503); }
+      if (limit instanceof Response) return limit;
+      const language = typeof body.language === "string" ? body.language.slice(0,40) : "English";
+      const genre = typeof body.genre === "string" ? body.genre.slice(0,40) : "Mystery";
+      const count = Math.max(1, Math.min(12, Number(body.count) || 10));
+      const minutes = Math.max(1, Math.min(15, Number(body.minutes) || 5));
+      const system = "You are a professional television series writer. Write original, coherent, production-ready story development. Respect the requested language, keep character details and timeline consistent, and do not claim to create video or images. Use clear headings and plain text.";
+      const user = task === "bible"
+        ? "Create a detailed series bible and season plan. Title: " + title + ". Genre: " + genre + ". Language: " + language + ". Season episodes: " + count + ". Target episode length: " + minutes + " minutes. Premise: " + idea + ". Include: logline, world and story rules, 4-6 recurring characters with role/personality/appearance/motivation, season arc, and a numbered plan for exactly " + count + " episodes with title, summary and cliffhanger. Make the season arc progressive and connected."
+        : "Write episode " + (Number(body.episodeNumber) || 1) + " of the series titled " + title + ". Genre: " + genre + ". Language: " + language + ". Target length: " + minutes + " minutes. Series bible: " + String(body.bible || "").slice(0,12000) + ". Previous episodes for continuity: " + JSON.stringify(Array.isArray(body.episodes) ? body.episodes.slice(-2) : []).slice(0,6000) + ". Episode plan: " + JSON.stringify(body.episodePlan || {}).slice(0,2000) + ". Include episode title, short recap, scene-by-scene screenplay with dialogue, visual direction and a strong ending/cliffhanger. Maintain all character traits and established facts.";
+      try {
+        const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: system }, { role: "user", content: user }], max_tokens: task === "bible" ? 3500 : 3000 });
+        const text = typeof result?.response === "string" ? result.response : "";
+        if (!text.trim()) throw new Error("No text returned");
+        await completeAiLimit(request, env, limit.reservationId);
+        const episodeTitle = task === "episode" ? (text.match(/(?:Episode title|Title):\\s*([^\\n]+)/i)?.[1]?.trim() || "Episode " + (Number(body.episodeNumber) || 1)) : undefined;
+        return json({ text, title: episodeTitle, remaining: limit.remaining });
+      } catch {
+        const refunded = await refundAiLimit(request, env, limit.reservationId);
+        return json({ error: refunded ? "Series writing is temporarily unavailable. Your daily generation credit was refunded." : "Series writing failed and the credit refund could not be confirmed." }, 503);
+      }
+    }
     return env.ASSETS.fetch(request);
   }
 };
