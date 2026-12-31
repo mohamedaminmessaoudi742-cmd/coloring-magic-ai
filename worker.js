@@ -28,8 +28,8 @@ export default {
         await completeAiLimit(request, env, limit.reservationId);
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
-        await refundAiLimit(request, env, limit.reservationId);
-        return json({ error: "AI design generation is temporarily unavailable. Your daily generation credit was refunded." }, 503);
+        const refunded = await refundAiLimit(request, env, limit.reservationId);
+        return json({ error: refunded ? "AI design generation is temporarily unavailable. Your daily generation credit was refunded." : "AI design generation failed. We could not confirm the credit refund; check your remaining credits before retrying." }, 503);
       }
     }
     if (url.pathname === "/api/generate") {
@@ -53,8 +53,8 @@ export default {
         await completeAiLimit(request, env, limit.reservationId);
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
-        await refundAiLimit(request, env, limit.reservationId);
-        return json({ error: "Image generation is temporarily unavailable. Your daily generation credit was refunded." }, 503);
+        const refunded = await refundAiLimit(request, env, limit.reservationId);
+        return json({ error: refunded ? "Image generation is temporarily unavailable. Your daily generation credit was refunded." : "Image generation failed. We could not confirm the credit refund; check your remaining credits before retrying." }, 503);
       }
     }
     return env.ASSETS.fetch(request);
