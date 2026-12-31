@@ -52,8 +52,8 @@
     <p class="hint">Describe the picture you would love to color.</p>
     <label for="prompt">Your idea</label>
     <textarea id="prompt" maxlength="700" placeholder="A cute little fox reading a book in a flower-filled forest, with mushrooms and butterflies...">A cute kawaii teddy bear sitting in a flower garden, surrounded by daisies, butterflies and tiny mushrooms</textarea>
-    <label>Choose your detail level</label>
-    <div class="styles">
+    <div class="field-label" id="detail-label" style="font-weight:750;font-size:13px;margin:19px 0 9px">Choose your detail level</div>
+    <div class="styles" role="group" aria-labelledby="detail-label">
       <button class="style" data-style="simple" type="button"><strong>☁ Simple</strong><small>Bold outlines, open spaces</small></button>
       <button class="style active" data-style="detailed" type="button"><strong>✧ Detailed</strong><small>More patterns and details</small></button>
     </div>
@@ -109,10 +109,10 @@
   const promptBox=document.getElementById('prompt');
   const generate=document.getElementById('generate');
   let chosenStyle='detailed';
-  document.querySelectorAll('.style').forEach(button=>button.addEventListener('click',()=>{
-    document.querySelectorAll('.style').forEach(b=>b.classList.remove('active'));
-    button.classList.add('active');chosenStyle=button.dataset.style;
-  }));
+  document.querySelectorAll('.style').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.style===chosenStyle));button.addEventListener('click',()=>{
+    document.querySelectorAll('.style').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false');});
+    button.classList.add('active');button.setAttribute('aria-pressed','true');chosenStyle=button.dataset.style;
+  });});
   const statusBox=document.getElementById('status');
   const generatedImage=document.getElementById('generated-image');
   let currentImageData=null;
