@@ -123,13 +123,17 @@
     statusBox.textContent='The AI is creating your coloring page. Please wait…';
     try{
       const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style:chosenStyle})});
-      const data=await response.json();
+      let data;
+      try{data=await response.json();}catch{throw new Error('The image service returned an invalid response. Check that the latest Worker deployment is active.');}
       if(!response.ok) throw new Error(data.error||'Generation failed. Please try again.');
       currentImageData=data.image;
       generatedImage.src=currentImageData;generatedImage.hidden=false;
       document.getElementById('art').style.display='none';
       statusBox.textContent='Your AI coloring page is ready. Remaining today on this network: '+(Number.isFinite(data.remaining)?data.remaining:'unavailable')+'.';
-    }catch(error){statusBox.textContent=error.message;alert(error.message);}
+    }catch(error){
+      const message=error instanceof TypeError?'Could not connect to the image service. Check your internet connection and confirm the Cloudflare Worker is deployed.':error.message;
+      statusBox.textContent=message;alert(message);
+    }
     finally{generate.disabled=false;generate.textContent='✦ Create my coloring page';}
   });
   function svgData(){const svg=document.getElementById('art').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');return new XMLSerializer().serializeToString(svg);}
@@ -164,7 +168,7 @@
     const artwork=currentImageData?'<img src="'+currentImageData+'" style="width:100%;height:100%;object-fit:contain">':svgData();
     w.document.write('<!doctype html><html><head><title>Coloring Magic AI</title><style>@page{size:Letter;margin:0}html,body{margin:0;width:8.5in;height:11in}svg,img{width:100%;height:100%;object-fit:contain}</style></head><body>'+artwork+'<script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
   });
-  fetch('/api/usage').then(r=>r.json()).then(d=>{if(Number.isFinite(d.remaining))statusBox.textContent='AI generations remaining today on this network: '+d.remaining+' of '+d.limit+'.';}).catch(()=>{});
+  fetch('/api/usage').then(async response=>{let data;try{data=await response.json();}catch{throw new Error('Usage status is temporarily unavailable.');}if(!response.ok)throw new Error(data.error||'Usage status is temporarily unavailable.');return data;}).then(data=>{if(Number.isFinite(data.remaining))statusBox.textContent='AI generations remaining today on this network: '+data.remaining+' of '+data.limit+'.';}).catch(()=>{statusBox.textContent='Generation status is unavailable. The studio will check again when you create a page.';});
   document.getElementById('year').textContent=new Date().getFullYear();
 </script>
 </body>
