@@ -71,3 +71,13 @@ test("unsupported methods are rejected", async () => {
   const response = await call(limiter, "/check", "GET");
   assert.equal(response.status, 405);
 });
+
+test("unknown limiter routes return 404 without consuming credits", async () => {
+  const { limiter } = makeLimiter();
+  const response = await call(limiter, "/unexpected");
+  assert.equal(response.status, 404);
+  assert.match((await response.json()).error, /Not found/);
+  const usage = await (await call(limiter, "/usage", "GET")).json();
+  assert.equal(usage.used, 0);
+  assert.equal(usage.remaining, 3);
+});
