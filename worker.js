@@ -28,3 +28,13 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 
+
+
+/* Kept exported for the existing Durable Object binding in wrangler.jsonc.
+   The generation endpoint no longer calls this object, so it does not impose a daily cap. */
+export class DailyLimiter {
+  constructor(state) { this.state = state; }
+  async fetch() {
+    return json({ allowed: true, remaining: null });
+  }
+}
