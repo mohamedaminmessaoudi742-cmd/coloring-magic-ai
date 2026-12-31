@@ -1,5 +1,4 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 
 const root = new URL("../public/", import.meta.url);
 const files = (await readdir(root)).filter(name => name.endsWith(".html"));
@@ -8,10 +7,10 @@ let failed = 0;
 
 for (const file of files) {
   const html = await readFile(new URL(file, root), "utf8");
-  const tags = html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi);
+  const tags = html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi);
   let index = 0;
   for (const match of tags) {
-    if (/\\bsrc\\s*=/.test(match[1])) continue;
+    if (/\bsrc\s*=/.test(match[1])) continue;
     index++;
     try {
       new Function(match[2]);
