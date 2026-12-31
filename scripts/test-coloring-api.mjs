@@ -136,3 +136,31 @@ test("oversized generation request is rejected before AI or credit use", async (
   }), env)).json();
   assert.equal(usage.used, 0);
 });
+
+test("shirt endpoint validates its idea before consuming a credit", async () => {
+  let calls = 0;
+  const env = makeEnv(async () => { calls++; return { image: "unused" }; });
+  const response = await worker.fetch(post("/api/shirt-generate", {
+    idea: "   ", style: "retro"
+  }), env);
+  assert.equal(response.status, 400);
+  assert.equal(calls, 0);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+});
+
+test("shirt endpoint reports missing AI binding without consuming a credit", async () => {
+  const env = makeEnv(async () => ({ image: "unused" }));
+  delete env.AI;
+  const response = await worker.fetch(post("/api/shirt-generate", {
+    idea: "A vintage mountain badge"
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /Workers AI binding/);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+});
