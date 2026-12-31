@@ -58,12 +58,12 @@
       <button class="style active" data-style="detailed" type="button"><strong>✧ Detailed</strong><small>More patterns and details</small></button>
     </div>
     <button class="generate" id="generate" type="button">✦ Create my coloring page</button>
-    <p class="tiny">This starter version creates a sample printable preview. AI image generation will be connected after configuring a secure image-generation service.</p>
-    <div class="notice">Preview mode: your prompt is used to personalize the page title. No AI image request or external charge is made yet.</div>
+    <p class="tiny">Generate up to 3 coloring pages per day for free. Your prompt is sent securely to the image generator.</p>
+    <div class="notice" id="status" role="status">3 free generations per day. AI image generation is active when deployed.</div>
   </div>
   <div class="panel preview">
     <div class="preview-head"><div><h2>Your printable preview</h2><p class="hint" style="margin:5px 0 0">A sample page to get you started</p></div><span class="tag">US LETTER · PORTRAIT</span></div>
-    <div class="paper-wrap"><div class="paper"><svg id="art" viewBox="0 0 240 310" role="img" aria-label="Sample black and white teddy bear coloring illustration" xmlns="http://www.w3.org/2000/svg">
+    <div class="paper-wrap"><div class="paper"><img id="generated-image" alt="Generated coloring page" hidden style="width:100%;height:100%;object-fit:contain"><svg id="art" viewBox="0 0 240 310" role="img" aria-label="Sample black and white teddy bear coloring illustration" xmlns="http://www.w3.org/2000/svg">
       <g fill="none" stroke="#17131d" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <path d="M25 268 Q44 244 60 264 Q77 245 92 268 M147 268 Q164 245 180 265 Q199 244 216 268"/>
         <path d="M36 270 Q48 248 58 270 M181 270 Q193 248 205 270"/>
@@ -113,20 +113,36 @@
     document.querySelectorAll('.style').forEach(b=>b.classList.remove('active'));
     button.classList.add('active');chosenStyle=button.dataset.style;
   }));
-  generate.addEventListener('click',()=>{
-    if(!promptBox.value.trim()){promptBox.focus();return;}
-    generate.disabled=true;generate.textContent='✦ Preparing your sample…';
-    setTimeout(()=>{generate.disabled=false;generate.textContent='✦ Create my coloring page';alert('Your sample coloring page is ready to download. Live AI generation will be enabled once the image service is connected. Selected style: '+chosenStyle+'.');},450);
+  const statusBox=document.getElementById('status');
+  const generatedImage=document.getElementById('generated-image');
+  let currentImageData=null;
+  generate.addEventListener('click',async()=>{
+    const prompt=promptBox.value.trim();
+    if(!prompt){promptBox.focus();return;}
+    generate.disabled=true;generate.textContent='✦ Creating your page…';
+    statusBox.textContent='The AI is creating your coloring page. Please wait…';
+    try{
+      const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,style:chosenStyle})});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||'Generation failed. Please try again.');
+      currentImageData=data.image;
+      generatedImage.src=currentImageData;generatedImage.hidden=false;
+      document.getElementById('art').style.display='none';
+      statusBox.textContent='Your AI coloring page is ready! Free generations remaining today: '+data.remaining+'.';
+    }catch(error){statusBox.textContent=error.message;alert(error.message);}
+    finally{generate.disabled=false;generate.textContent='✦ Create my coloring page';}
   });
   function svgData(){const svg=document.getElementById('art').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');return new XMLSerializer().serializeToString(svg);}
-  function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-  document.getElementById('png').addEventListener('click',()=>{
+  function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  document.getElementById('png').addEventListener('click',async()=>{
+    if(currentImageData){const response=await fetch(currentImageData);downloadBlob(await response.blob(),'coloring-magic-ai.png');return;}
     const source=svgData();const image=new Image();const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
     image.onload=()=>{const canvas=document.createElement('canvas');canvas.width=2550;canvas.height=3300;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{downloadBlob(blob,'coloring-magic-ai-sample.png');URL.revokeObjectURL(url);},'image/png');};image.onerror=()=>{URL.revokeObjectURL(url);alert('Could not export this image in your browser.');};image.src=url;
   });
   document.getElementById('pdf').addEventListener('click',()=>{
     const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print or save as PDF.');return;}
-    const markup=svgData();w.document.write('<!doctype html><html><head><title>Coloring Magic AI</title><style>@page{size:Letter;margin:0}html,body{margin:0;width:8.5in;height:11in}svg{width:100%;height:100%}</style></head><body>'+markup+'<script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
+    const artwork=currentImageData?'<img src="'+currentImageData+'" style="width:100%;height:100%;object-fit:contain">':svgData();
+    w.document.write('<!doctype html><html><head><title>Coloring Magic AI</title><style>@page{size:Letter;margin:0}html,body{margin:0;width:8.5in;height:11in}svg,img{width:100%;height:100%;object-fit:contain}</style></head><body>'+artwork+'<script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
   });
   document.getElementById('year').textContent=new Date().getFullYear();
 </script>
