@@ -206,7 +206,7 @@ async function completeAiLimit(request, env, reservationId) {
 }
 
 /* Per-IP protection: 4 AI requests per minute and 3 per UTC day,
-   shared across the coloring-page and shirt-design generators. */
+   shared across the coloring-page, shirt-design and series-writing generators. */
 export class DailyLimiter {
   constructor(state) { this.state = state; }
   async fetch(request) {
