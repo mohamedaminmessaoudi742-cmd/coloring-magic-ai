@@ -192,3 +192,19 @@ test("malformed JSON is rejected before AI or credit use", async () => {
   }), env)).json();
   assert.equal(usage.used, 0);
 });
+
+test("API rate-limit response includes a retry-after header", async () => {
+  const env = makeEnv(async () => ({ image: "test-image" }));
+  for (let i = 0; i < 3; i++) {
+    const response = await worker.fetch(post("/api/generate", {
+      prompt: "A fox in a garden"
+    }), env);
+    assert.equal(response.status, 200);
+  }
+  const blocked = await worker.fetch(post("/api/generate", {
+    prompt: "Another fox"
+  }), env);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+  assert.match((await blocked.json()).error, /Daily AI generation limit/);
+});
