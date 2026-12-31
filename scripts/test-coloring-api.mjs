@@ -101,9 +101,7 @@ test("missing Workers AI binding fails clearly without consuming a credit", asyn
 
 test("usage endpoint returns JSON 503 when Durable Object is unavailable", async () => {
   const env = makeEnv(async () => ({ image: "unused" }));
-  env.DAILY_LIMITER.get = () => ({
-    fetch: async () => { throw new Error("simulated Durable Object outage"); }
-  });
+  env.DAILY_LIMITER.get = () => { throw new Error("simulated Durable Object lookup outage"); };
   const response = await worker.fetch(new Request("https://site.test/api/usage", {
     headers: { "CF-Connecting-IP": "198.51.100.8" }
   }), env);
