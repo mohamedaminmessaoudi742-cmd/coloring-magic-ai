@@ -33,18 +33,21 @@ label{font:700 12px system-ui;color:#625566}input,select{width:100%;padding:12px
 <div class="field"><label for="region">HOLIDAY REGION</label><select id="region"><option value="US">United States</option><option value="PL">Poland</option><option value="MA">Morocco</option><option value="UK">United Kingdom (England & Wales)</option><option value="none">No public holidays</option></select></div>
 <div class="field"><label for="style">DESIGN COLLECTION</label><select id="style"><option value="seasonal">Seasonal wonderland (different each month)</option><option value="garden">Garden & flowers</option><option value="cute">Cute and playful</option><option value="minimal">Elegant minimal</option></select></div>
 <div class="field"><label for="weekstart">WEEK STARTS ON</label><select id="weekstart"><option value="0">Sunday</option><option value="1">Monday</option></select></div>
+<div class="field"><label for="language">CALENDAR LANGUAGE</label><select id="language"><option value="en">English</option><option value="fr">Français</option></select></div>
 <div class="field"><label for="paper">PAPER SIZE</label><select id="paper"><option value="a4">A4 — International</option><option value="letter">US Letter</option><option value="a3">A3 — Large print</option></select></div>
 <div class="field"><label for="cover">PDF COVER PAGE</label><select id="cover"><option value="yes">Include decorative cover</option><option value="no">Monthly pages only</option></select></div>
 <div class="field full"><label for="title">OPTIONAL CALENDAR TITLE</label><input id="title" maxlength="48" placeholder="My 2027 Calendar (optional)"></div>
 <div class="field full"><label for="events">YOUR PERSONAL EVENTS (ONE PER LINE)</label><textarea id="events" rows="4" placeholder="2027-02-14 Valentine's Day&#10;2027-05-22 Family picnic&#10;2027-09-01 First day of school"></textarea><small style="color:#817582;font:12px system-ui">Use YYYY-MM-DD followed by the event name. These appear inside the matching date boxes.</small></div>
 </div>
-<div class="preview"><strong>Your PDF includes</strong><ul><li>Decorative cover plus 12 beautifully decorated monthly pages (optional cover).</li><li>Correct dates and weekdays for the selected year.</li><li>Large writing spaces inside each day.</li><li>Optional public holidays plus your own birthdays, appointments and special dates.</li><li>A4, US Letter or A3 print sizing.</li><li>High-quality landscape pages, ready to print.</li></ul></div>
+<div class="preview"><strong>Your PDF includes</strong><ul><li>Decorative cover plus 12 beautifully decorated monthly pages (optional cover).</li><li>Correct dates and weekdays for the selected year.</li><li>Large writing spaces inside each day.</li><li>Optional public holidays plus your own birthdays, appointments and special dates.</li><li>A4, US Letter or A3 print sizing.</li><li>High-quality landscape pages, ready to print, with English or French labels.</li></ul></div>
 <div class="actions"><button id="generate">Create my Calendar PDF</button><span id="status" role="status">No account or signup needed.</span></div>
 </section><p class="foot">Made for your plans, memories and little everyday moments. ✿</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthNamesFr=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const weekdaysFr=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 const palettes={
  seasonal:[['#d9f0f1','#438d91','#f5fbfb'],['#fbe5ed','#c75d82','#fff8fa'],['#e3f2d9','#658c4e','#f9fff5'],['#fce8d9','#d17a54','#fffaf5'],['#fff0bd','#a98b37','#fffdf3'],['#d9f0e9','#4f9b89','#f7fffc'],['#dceafa','#547da8','#f8fbff'],['#ffeadb','#d77b51','#fff9f3'],['#f9e3ed','#aa6e9a','#fff9fc'],['#eee4fa','#8264a6','#fbf8ff'],['#f8e6d8','#a96b48','#fffaf6'],['#e1edf7','#557a9b','#f8fbff']],
  garden:[['#e6f1dc','#63854d','#fbfff8'],['#f7e5ef','#b66f91','#fff9fc'],['#e3f0d9','#638b4e','#fbfff8'],['#fcebdc','#b97950','#fffaf6']],
@@ -132,20 +135,20 @@ function createPdf(){
  if(!window.jspdf){$('status').textContent='PDF library did not load. Please refresh and try again.';return}
  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:$('paper').value});const region=$('region').value,style=$('style').value,start=Number($('weekstart').value),title=$('title').value.trim(),holidays=holidayMap(year,region);
  const events={};$('events').value.split(/\n/).forEach(line=>{let match=line.trim().match(/^(\d{4})-(\d{2})-(\d{2})\s+(.+)$/);if(match&&Number(match[1])===year){let mo=Number(match[2])-1,da=Number(match[3]);if(mo>=0&&mo<12&&da>=1&&da<=new Date(year,mo+1,0).getDate()){(events[mo+'-'+da]??=[]).push(match[4]);}}});
- const labels=start===0?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ const labels=start===0?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];const french=$('language').value==='fr';const monthLabel=french?monthNamesFr:monthNames;const dayLabels=french? (start===0?weekdaysFr:[...weekdaysFr.slice(1),'Dimanche']):labels;
  const headerColors=['#e78ba6','#e9a34f','#9bbd70','#70aaa2','#79a6d0','#a88ac4','#d18a9d'];
  const softColors=['#fff5f7','#fff8ee','#f5faef','#f0f9f7','#f1f6fc','#f7f2fb','#fff4f1'];
- if($('cover').value==='yes'){setFill(doc,'#f8e9ef');doc.rect(0,0,297,210,'F');setFill(doc,'#fffaf7');doc.roundedRect(18,15,261,180,9,9,'F');flower(doc,48,48,15,'#f5a8bf','#e8c35b');flower(doc,249,162,15,'#ffffff','#e8c35b');setText(doc,'#65437a');doc.setFont('times','italic');doc.setFontSize(35);doc.text(title||('My Calendar '+year),148.5,91,{align:'center',maxWidth:220});doc.setFont('helvetica','normal');doc.setFontSize(13);setText(doc,'#829b83');doc.text('12 months · plans · memories · little moments',148.5,108,{align:'center'});setDraw(doc,'#c58da8');doc.setLineWidth(1.2);doc.roundedRect(28,25,241,160,7,7,'S');}
+ if($('cover').value==='yes'){setFill(doc,'#f8e9ef');doc.rect(0,0,297,210,'F');setFill(doc,'#fffaf7');doc.roundedRect(18,15,261,180,9,9,'F');flower(doc,48,48,15,'#f5a8bf','#e8c35b');flower(doc,249,162,15,'#ffffff','#e8c35b');setText(doc,'#65437a');doc.setFont('times','italic');doc.setFontSize(35);doc.text(title||(french?('Mon calendrier '+year):('My Calendar '+year)),148.5,91,{align:'center',maxWidth:220});doc.setFont('helvetica','normal');doc.setFontSize(13);setText(doc,'#829b83');doc.text(french?'12 mois · projets · souvenirs · petits moments':'12 months · plans · memories · little moments',148.5,108,{align:'center'});setDraw(doc,'#c58da8');doc.setLineWidth(1.2);doc.roundedRect(28,25,241,160,7,7,'S');}
  for(let m=0;m<12;m++){
   if(m||$('cover').value==='yes')doc.addPage();let pal=palettes[style][style==='seasonal'?m: m%palettes[style].length],bg=pal[0],accent=pal[1],paper=pal[2];
   setFill(doc,bg);doc.rect(0,0,297,210,'F');decorate(doc,5,5,287,200,style,m,accent);
   setFill(doc,paper);doc.roundedRect(12,12,273,186,5,5,'F');
   // Soft color wash behind the month heading.
   setFill(doc,bg);doc.roundedRect(62,17,173,24,7,7,'F');
-  setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(29);doc.text(monthNames[m]+' '+year,148.5,35,{align:'center'});
+  setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(29);doc.text(monthLabel[m]+' '+year,148.5,35,{align:'center'});
   if(title){doc.setFont('helvetica','normal');doc.setFontSize(8);setText(doc,'#756b75');doc.text(title,148.5,45,{align:'center'});}
   let gx=19,gy=53,gw=259,headerH=12,gridH=116,cw=gw/7,rh=gridH/6;
-  labels.forEach((lab,i)=>{
+  dayLabels.forEach((lab,i)=>{
    let hx=gx+cw*i;setFill(doc,headerColors[i]);doc.roundedRect(hx,gy,cw,headerH,1.5,1.5,'F');
    setText(doc,'#ffffff');doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.text(lab.toUpperCase(),hx+cw/2,gy+7.5,{align:'center'});
   });
@@ -164,9 +167,9 @@ function createPdf(){
   flower(doc,283,48,5,style==='minimal'?'#d8dfe0':'#ffffff','#e8c35b');
   flower(doc,14,187,4,style==='minimal'?'#d8dfe0':'#f5a8bf','#e8c35b');
   flower(doc,283,187,4,style==='minimal'?'#d8dfe0':'#ffffff','#e8c35b');
-  setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(9);doc.text(style==='minimal'?'Make space for what matters.':'A beautiful month of little moments ✿',148.5,190,{align:'center'});
+  setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(9);doc.text(french?'Fais de la place à ce qui compte.':'A beautiful month of little moments ✿',148.5,190,{align:'center'});
  }
- const suffix=region==='none'?'no-holidays':region.toLowerCase();doc.save('calendar-'+year+'-'+suffix+'.pdf');$('status').textContent='Your colorful 12-page PDF has been created.';
+ doc.setProperties({title:(title||'Calendar '+year),subject:'Personalized annual calendar',author:'Coloring Magic AI'});const suffix=region==='none'?'no-holidays':region.toLowerCase();doc.save('calendar-'+year+'-'+suffix+'.pdf');$('status').textContent=french?'Votre PDF de 12 mois est prêt.':'Your colorful 12-page PDF has been created.';
 }
 $('generate').addEventListener('click',createPdf);
 </script>
