@@ -12,14 +12,14 @@ export default {
       const headline = typeof body.headline === "string" ? body.headline.trim().slice(0, 40) : "";
       if (!idea || idea.length > 500) return json({ error: "Describe your design in 1–500 characters." }, 400);
       const limit = await enforceAiLimit(request, env, "shirt");
-      if (limit) return limit;
+      if (limit instanceof Response) return limit;
       const prompt = "Create a premium standalone T-shirt print graphic, isolated centered composition, " + style + ". Concept: " + idea + ". " +
         (headline ? "Include this exact short readable text: " + headline + ". " : "Do not include any text. ") +
         "Highly polished commercial-quality illustration, rich coordinated colors, crisp clean edges, strong readable silhouette, intricate tasteful details, balanced composition, print-ready artwork. No mockup, no shirt, no person, no fabric, no scene, no watermark, no brand logo, no copyrighted character. Plain pure white background.";
       try {
         const result = await env.AI.run(MODEL, { prompt, steps: 4 });
         if (!result || !result.image) throw new Error("No image returned");
-        return json({ image: "data:image/jpeg;base64," + result.image });
+        return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
         return json({ error: "AI design generation is temporarily unavailable. Check your Cloudflare AI binding and usage limits." }, 503);
       }
@@ -32,13 +32,13 @@ export default {
       const style = body.style === "simple" ? "simple" : "detailed";
       if (!prompt || prompt.length > 700) return json({ error: "Please enter a prompt (maximum 700 characters)." }, 400);
       const limit = await enforceAiLimit(request, env, "coloring");
-      if (limit) return limit;
+      if (limit instanceof Response) return limit;
       const detail = style === "simple" ? "simple large shapes, bold clean outlines, open spaces, low detail" : "intricate but clearly separated details, decorative patterns, rich composition suitable for adult coloring";
       const fullPrompt = "Create a printable coloring-book page. " + prompt + ". Cute polished illustration, black ink outlines on a pure white background, " + detail + ". Strict monochrome black and white line art only, no color, no grayscale, no shading, no gradients, no text, no watermark, no frame. Centered portrait composition with clean closed outlines and plenty of white space.";
       try {
         const result = await env.AI.run(MODEL, { prompt: fullPrompt, steps: 4 });
         if (!result || !result.image) throw new Error("No image returned");
-        return json({ image: "data:image/jpeg;base64," + result.image, remaining: null });
+        return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
         return json({ error: "Image generation is temporarily unavailable. Please try again later." }, 503);
       }
@@ -117,10 +117,11 @@ async function enforceAiLimit(request, env, product) {
     });
   }
   if (!response.ok) return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
-  return null;
+  const data = await response.json();
+  return { remaining: Number.isFinite(data.remaining) ? data.remaining : 0 };
 }
 
-/* Per-IP protection: 4 AI requests per minute and 30 per UTC day,
+/* Per-IP protection: 4 AI requests per minute and 3 per UTC day,
    shared across the coloring-page and shirt-design generators. */
 export class DailyLimiter {
   constructor(state) { this.state = state; }
@@ -135,11 +136,11 @@ export class DailyLimiter {
         const daily = saved.day === day ? (saved.daily || 0) : 0;
         const minuteCount = saved.minute === minute ? (saved.minuteCount || 0) : 0;
         if (minuteCount >= 4) return { allowed: false, retryAfter: 60 - Math.floor((now % 60000) / 1000), reason: "Too many requests. Please wait a minute and try again." };
-        if (daily >= 30) return { allowed: false, retryAfter: Math.max(60, Math.ceil((Date.parse(day + "T00:00:00Z") + 86400000 - now) / 1000)), reason: "Daily AI generation limit reached for this network. Please try again tomorrow." };
+        if (daily >= 3) return { allowed: false, retryAfter: Math.max(60, Math.ceil((Date.parse(day + "T00:00:00Z") + 86400000 - now) / 1000)), reason: "Daily AI generation limit reached for this network. Please try again tomorrow." };
         await txn.put("usage", { day, daily: daily + 1, minute, minuteCount: minuteCount + 1 });
-        return { allowed: true };
+        return { allowed: true, daily: daily + 1, remaining: Math.max(0, 3 - daily - 1) };
       });
-      return result.allowed ? json({ allowed: true }) : json({ error: result.reason, retryAfter: result.retryAfter }, 429);
+      return result.allowed ? json({ allowed: true, daily: result.daily, remaining: result.remaining }) : json({ error: result.reason, retryAfter: result.retryAfter }, 429);
     } catch {
       return json({ error: "Could not verify generation limits." }, 503);
     }
