@@ -110,10 +110,10 @@ async function readJsonLimited(request) {
 }
 
 async function getAiUsage(request, env) {
-  if (!env.DAILY_LIMITER) return json({ error: "Generation protection is temporarily unavailable." }, 503);
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
   try {
+    if (!env.DAILY_LIMITER) return json({ error: "Generation protection is temporarily unavailable." }, 503);
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
     const response = await stub.fetch("https://rate-limit/usage", { method: "GET" });
     if (!response.ok) return json({ error: "Could not read generation usage." }, 503);
     return json(await response.json());
@@ -149,13 +149,15 @@ async function enforceAiLimit(request, env, product) {
 }
 
 async function refundAiLimit(request, env) {
-  if (!env.DAILY_LIMITER) return;
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
   try {
-    await stub.fetch("https://rate-limit/refund", { method: "POST" });
+    if (!env.DAILY_LIMITER) return false;
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
+    const response = await stub.fetch("https://rate-limit/refund", { method: "POST" });
+    return response.ok;
   } catch {
     // Preserve the original generation error if the refund call itself fails.
+    return false;
   }
 }
 
