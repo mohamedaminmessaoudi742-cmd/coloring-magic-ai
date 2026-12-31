@@ -108,3 +108,31 @@ test("usage endpoint returns JSON 503 when Durable Object is unavailable", async
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /Could not read generation usage/);
 });
+
+test("shirt endpoint refunds its credit when AI returns no image", async () => {
+  const env = makeEnv(async () => ({ image: "" }));
+  const response = await worker.fetch(post("/api/shirt-generate", {
+    idea: "A vintage mountain badge", style: "retro"
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /credit was refunded/);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+  assert.equal(usage.remaining, 3);
+});
+
+test("oversized generation request is rejected before AI or credit use", async () => {
+  let calls = 0;
+  const env = makeEnv(async () => { calls++; return { image: "unused" }; });
+  const response = await worker.fetch(post("/api/generate", {
+    prompt: "x".repeat(9000)
+  }), env);
+  assert.equal(response.status, 413);
+  assert.equal(calls, 0);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+});
