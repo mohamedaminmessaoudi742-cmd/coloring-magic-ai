@@ -208,3 +208,17 @@ test("API rate-limit response includes a retry-after header", async () => {
   assert.ok(Number(blocked.headers.get("retry-after")) > 0);
   assert.match((await blocked.json()).error, /Daily AI generation limit/);
 });
+
+test("invalid non-string AI image payload is rejected and refunded", async () => {
+  const env = makeEnv(async () => ({ image: { bytes: [1, 2, 3] } }));
+  const response = await worker.fetch(post("/api/generate", {
+    prompt: "A fox in a garden"
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /credit was refunded/);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+  assert.equal(usage.remaining, 3);
+});
