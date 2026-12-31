@@ -129,7 +129,7 @@ function createPdf(){
  const year=Number($('year').value);if(!Number.isInteger(year)||year<1900||year>2200){$('status').textContent='Please enter a year between 1900 and 2200.';return}
  if(!window.jspdf){$('status').textContent='PDF library did not load. Please refresh and try again.';return}
  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:$('paper').value});const region=$('region').value,style=$('style').value,start=Number($('weekstart').value),title=$('title').value.trim(),holidays=holidayMap(year,region);
- const events={};$('events').value.split(/\\n/).forEach(line=>{let match=line.trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})\\s+(.+)$/);if(match&&Number(match[1])===year){let mo=Number(match[2])-1,da=Number(match[3]);if(mo>=0&&mo<12&&da>=1&&da<=new Date(year,mo+1,0).getDate()){(events[mo+'-'+da]??=[]).push(match[4]);}}});
+ const events={};$('events').value.split(/\n/).forEach(line=>{let match=line.trim().match(/^(\d{4})-(\d{2})-(\d{2})\s+(.+)$/);if(match&&Number(match[1])===year){let mo=Number(match[2])-1,da=Number(match[3]);if(mo>=0&&mo<12&&da>=1&&da<=new Date(year,mo+1,0).getDate()){(events[mo+'-'+da]??=[]).push(match[4]);}}});
  const labels=start===0?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
  const headerColors=['#e78ba6','#e9a34f','#9bbd70','#70aaa2','#79a6d0','#a88ac4','#d18a9d'];
  const softColors=['#fff5f7','#fff8ee','#f5faef','#f0f9f7','#f1f6fc','#f7f2fb','#fff4f1'];
