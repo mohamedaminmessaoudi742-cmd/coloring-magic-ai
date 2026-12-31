@@ -128,7 +128,7 @@
       currentImageData=data.image;
       generatedImage.src=currentImageData;generatedImage.hidden=false;
       document.getElementById('art').style.display='none';
-      statusBox.textContent='Your AI coloring page is ready!';
+      statusBox.textContent='Your AI coloring page is ready. Remaining today on this network: '+(Number.isFinite(data.remaining)?data.remaining:'unavailable')+'.';
     }catch(error){statusBox.textContent=error.message;alert(error.message);}
     finally{generate.disabled=false;generate.textContent='✦ Create my coloring page';}
   });
@@ -144,6 +144,7 @@
     const artwork=currentImageData?'<img src="'+currentImageData+'" style="width:100%;height:100%;object-fit:contain">':svgData();
     w.document.write('<!doctype html><html><head><title>Coloring Magic AI</title><style>@page{size:Letter;margin:0}html,body{margin:0;width:8.5in;height:11in}svg,img{width:100%;height:100%;object-fit:contain}</style></head><body>'+artwork+'<script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
   });
+  fetch('/api/usage').then(r=>r.json()).then(d=>{if(Number.isFinite(d.remaining))statusBox.textContent='AI generations remaining today on this network: '+d.remaining+' of '+d.limit+'.';}).catch(()=>{});
   document.getElementById('year').textContent=new Date().getFullYear();
 </script>
 </body>
