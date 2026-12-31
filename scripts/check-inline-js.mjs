@@ -46,5 +46,16 @@ if (!bankMatch) {
   }
 }
 
+const mazeHasOpenings = activityBook.includes("if(q.t&&!(y===0&&x===0))") &&
+  activityBook.includes("!(y===N-1&&x===N-1))");
+if (!mazeHasOpenings) {
+  failed++;
+  console.error("activity-book.html maze must have an open entrance and exit.");
+}
+if (!activityBook.includes("a=rand(max-2)+2")) {
+  failed++;
+  console.error("activity-book.html math generator must keep addition operands below the age-level maximum.");
+}
+
 console.log(`Checked ${checked} inline script(s) across ${files.length} HTML file(s).`);
 if (failed) process.exit(1);
