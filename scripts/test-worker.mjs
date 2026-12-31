@@ -18,8 +18,8 @@ function makeLimiter(seed = {}) {
   return { limiter: new DailyLimiter({ storage }), values };
 }
 
-async function call(limiter, path, method = "POST") {
-  return limiter.fetch(new Request("https://test.local" + path, { method }));
+async function call(limiter, path, method = "POST", body) {
+  return limiter.fetch(new Request("https://test.local" + path, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }));
 }
 
 test("daily limiter allows three generations and blocks the fourth", async () => {
@@ -45,8 +45,8 @@ test("usage reports the remaining daily credits", async () => {
 
 test("refund restores one daily credit", async () => {
   const { limiter } = makeLimiter();
-  await call(limiter, "/check");
-  const refund = await call(limiter, "/refund");
+  const reservation = await (await call(limiter, "/check")).json();
+  const refund = await call(limiter, "/refund", "POST", { reservationId: reservation.reservationId });
   assert.equal(refund.status, 200);
   assert.deepEqual(await refund.json(), { refunded: true });
   const usage = await (await call(limiter, "/usage", "GET")).json();
@@ -59,7 +59,8 @@ test("minute protection remains active after refunded generations", async () => 
   for (let i = 0; i < 4; i++) {
     const response = await call(limiter, "/check");
     assert.equal(response.status, 200);
-    await call(limiter, "/refund");
+    const reservation = await response.json();
+    await call(limiter, "/refund", "POST", { reservationId: reservation.reservationId });
   }
   const blocked = await call(limiter, "/check");
   assert.equal(blocked.status, 429);
@@ -80,4 +81,19 @@ test("unknown limiter routes return 404 without consuming credits", async () => 
   const usage = await (await call(limiter, "/usage", "GET")).json();
   assert.equal(usage.used, 0);
   assert.equal(usage.remaining, 3);
+});
+
+test("refund only releases its own reservation and cannot refund twice", async () => {
+  const { limiter } = makeLimiter();
+  const first = await (await call(limiter, "/check")).json();
+  const second = await (await call(limiter, "/check")).json();
+  const refund = await call(limiter, "/refund", "POST", { reservationId: first.reservationId });
+  assert.deepEqual(await refund.json(), { refunded: true });
+  const duplicate = await call(limiter, "/refund", "POST", { reservationId: first.reservationId });
+  assert.deepEqual(await duplicate.json(), { refunded: false });
+  const usage = await (await call(limiter, "/usage", "GET")).json();
+  assert.equal(usage.used, 1);
+  assert.equal(usage.remaining, 2);
+  const completed = await call(limiter, "/complete", "POST", { reservationId: second.reservationId });
+  assert.deepEqual(await completed.json(), { completed: true });
 });
