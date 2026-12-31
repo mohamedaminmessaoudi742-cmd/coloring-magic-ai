@@ -2,42 +2,98 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Undated floral annual planner with yearly, monthly, weekly, daily, goals and habit tracker pages.">
-<title>Floral Planner Studio — Coloring Magic AI</title>
+<meta name="description" content="Create a personalized 12-page printable calendar PDF.">
+<title>Calendar PDF Studio — Coloring Magic AI</title>
 <style>
-:root{--plum:#65437a;--rose:#c58da8;--sage:#829b83;--cream:#fffaf7;--ink:#392f3d;--line:#eadfe7;--pale:#f8eff4}
+:root{--ink:#293b3a;--plum:#65437a;--rose:#c58da8;--line:#eadfe7}
 *{box-sizing:border-box}body{margin:0;background:#fbf8fa;color:var(--ink);font-family:Georgia,'Times New Roman',serif}
-header{background:#fff;border-bottom:1px solid var(--line);padding:16px max(5vw,20px);display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:3;font-family:system-ui,sans-serif}
-.brand{font-weight:800;color:var(--plum)}a{color:var(--plum);text-decoration:none}.actions{display:flex;gap:8px;flex-wrap:wrap}button,select,input,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 15px;background:var(--plum);color:white;cursor:pointer;font-family:system-ui,sans-serif;font-weight:650}.secondary{background:var(--pale);color:var(--plum);border:1px solid var(--line)}
-.hero{text-align:center;padding:35px 20px 20px;background:linear-gradient(135deg,#f9edf3,#f6f5ed)}.eyebrow{font:700 11px system-ui;letter-spacing:2px;color:var(--sage)}h1{font-size:clamp(30px,5vw,48px);margin:10px 0;color:var(--plum)}.hero p{margin:0;color:#786c79}
-.layout{max-width:1180px;margin:24px auto;padding:0 18px;display:grid;grid-template-columns:220px 1fr;gap:20px}.sidebar,.sheet{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #56364b0b}.sidebar{padding:14px;height:max-content;position:sticky;top:85px}.sidebar button{display:block;width:100%;text-align:left;margin:4px 0;background:transparent;color:var(--ink);font-size:13px}.sidebar button.active{background:var(--pale);color:var(--plum)}.sheet{padding:clamp(18px,3vw,34px);min-height:720px;position:relative;overflow:hidden}.sheet:before{content:'❀';position:absolute;right:25px;top:10px;color:#d9b8c9;font-size:54px;opacity:.65}.sheet h2{color:var(--plum);font-size:30px;margin:0 0 5px}.subtitle{color:#8c7c88;margin:0 0 22px;font-style:italic}.flourish{color:var(--rose);letter-spacing:7px;margin:8px 0 18px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font:700 11px system-ui;color:#756675;letter-spacing:.5px}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fffdfd;color:var(--ink);min-width:0}textarea{min-height:80px;resize:vertical}.linebox{border:1px solid var(--line);border-radius:10px;padding:12px;min-height:100px;background:linear-gradient(#fff 31px,#f0e7ed 32px);background-size:100% 32px}.grid12{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.month{border:1px solid var(--line);border-radius:10px;padding:10px;min-height:120px}.month b{display:block;color:var(--plum);font:700 12px system-ui;margin-bottom:8px}.month textarea{border:0;min-height:70px;padding:2px;background:transparent}.weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.day{border:1px solid var(--line);border-radius:9px;padding:8px;min-height:145px}.day b{font:700 11px system-ui;color:var(--plum)}.day textarea{border:0;padding:4px;min-height:100px}.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.check{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;font:13px system-ui}.check input{width:auto}.table{width:100%;border-collapse:collapse;font:13px system-ui}.table th,.table td{border:1px solid var(--line);padding:8px;text-align:left}.table th{background:var(--pale);color:var(--plum)}.table input{border:0;padding:4px}.footer-note{text-align:center;color:#9a8b96;font-style:italic;margin-top:30px}.print-only{display:none}
-@media(max-width:760px){.layout{grid-template-columns:1fr}.sidebar{position:static;display:grid;grid-template-columns:repeat(2,1fr)}.sheet{min-height:0}.grid12{grid-template-columns:repeat(2,1fr)}.weekdays{grid-template-columns:1fr}.day{min-height:90px}.day textarea{min-height:60px}}
-@media print{ @page{size:Letter;margin:0.45in}body{background:white}.no-print,header,.hero,.sidebar{display:none!important}.layout{display:block;margin:0;padding:0;max-width:none}.sheet{border:0;box-shadow:none;border-radius:0;padding:0;min-height:0;overflow:visible}.sheet:before{opacity:.35}.page-break{break-before:page}.print-only{display:block}input,textarea{color:#222!important}textarea{resize:none}.footer-note{margin-top:18px}}
+header{background:#fff;border-bottom:1px solid var(--line);padding:15px max(5vw,20px);display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:system-ui,sans-serif}
+.brand{font-weight:800;color:var(--plum)}a{color:var(--plum);text-decoration:none}
+button,select,input{font:inherit}button{border:0;border-radius:11px;padding:12px 18px;background:#65437a;color:white;cursor:pointer;font:700 14px system-ui}
+.hero{text-align:center;padding:35px 20px 25px;background:linear-gradient(135deg,#f8e9ef,#f4f4e9)}.eyebrow{font:700 11px system-ui;letter-spacing:2px;color:#829b83}
+h1{font-size:clamp(30px,5vw,48px);margin:10px 0;color:#65437a}.hero p{margin:0;color:#786c79}
+.wrap{max-width:980px;margin:28px auto;padding:0 18px}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,36px);box-shadow:0 12px 35px #56364b0b}
+h2{color:#65437a;margin:0 0 8px}.intro{color:#786c79;margin:0 0 24px}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}
+label{font:700 12px system-ui;color:#625566}input,select{width:100%;padding:12px;border:1px solid #e6dce5;border-radius:10px;background:#fff;color:#302b32}
+.preview{margin-top:24px;padding:20px;border-radius:14px;background:linear-gradient(135deg,#eaf5f3,#fff3f6);border:1px solid #e5e9df}
+.preview strong{color:#65437a}.preview ul{margin:10px 0 0;padding-left:20px;color:#5e5860;line-height:1.7}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}.secondary{background:#f8eff4;color:#65437a;border:1px solid #eadfe7}
+#status{font:13px system-ui;color:#526b56}.foot{text-align:center;color:#968995;font-size:13px;margin:22px}
+@media(max-width:650px){.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}header{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
-<header class="no-print"><div class="brand">✿ Coloring Magic AI · Planner Studio</div><div class="actions"><a href="./index.html" class="secondary" style="padding:10px 13px;border-radius:10px;font:650 13px system-ui">← Coloring Pages</a><button onclick="window.print()">Print / Save PDF</button></div></header>
-<section class="hero no-print"><div class="eyebrow">UNDATED · FLORAL COLLECTION</div><h1>Your year, beautifully planned</h1><p>A printable planner for goals, routines, projects and everyday moments.</p></section>
-<div class="layout">
-<aside class="sidebar no-print" id="nav">
-<button class="active" data-page="year">✿ Year at a glance</button><button data-page="goals">♡ Goals & priorities</button><button data-page="month">❀ Monthly planner</button><button data-page="week">✧ Weekly planner</button><button data-page="day">☼ Daily planner</button><button data-page="habits">♧ Habit tracker</button><button data-page="notes">✎ Notes</button>
-</aside>
-<main>
-<section class="sheet planner-page" id="page-year"><h2>Year at a glance</h2><p class="subtitle">A fresh page for a year full of possibility.</p><div class="flourish">✿ ❀ ✿ ❀ ✿</div><div class="fields"><div class="field"><label>MY YEAR</label><input placeholder="Write year here"></div><div class="field"><label>MY WORD OF THE YEAR</label><input placeholder="One word to guide me"></div><div class="field full"><label>MY BIG VISION</label><textarea placeholder="What would make this year meaningful?"></textarea></div></div><h3 style="color:var(--plum)">The year in seasons</h3><div class="fields"><div class="field"><label>SPRING · IDEAS & GROWTH</label><div class="linebox" contenteditable="true"></div></div><div class="field"><label>SUMMER · ADVENTURE & ACTION</label><div class="linebox" contenteditable="true"></div></div><div class="field"><label>AUTUMN · FOCUS & HARVEST</label><div class="linebox" contenteditable="true"></div></div><div class="field"><label>WINTER · REST & REFLECTION</label><div class="linebox" contenteditable="true"></div></div></div><h3 style="color:var(--plum)">12-month overview</h3><div class="grid12" id="yearMonths"></div><p class="footer-note">Make room for what matters. ✿</p></section>
-<section class="sheet planner-page" id="page-goals" hidden><h2>Goals & priorities</h2><p class="subtitle">Small steps create beautiful progress.</p><div class="flourish">❀ ✿ ❀</div><div class="fields"><div class="field full"><label>MY TOP 3 PRIORITIES</label><textarea placeholder="1.&#10;2.&#10;3."></textarea></div><div class="field"><label>PERSONAL GOAL</label><textarea></textarea></div><div class="field"><label>WORK / STUDY GOAL</label><textarea></textarea></div><div class="field"><label>HEALTH & WELLBEING</label><textarea></textarea></div><div class="field"><label>HOME / FINANCES</label><textarea></textarea></div><div class="field full"><label>PROJECT MILESTONES</label><table class="table"><tr><th>Milestone</th><th>Target date</th><th>Done</th></tr><tr><td><input></td><td><input placeholder="Date"></td><td>□</td></tr><tr><td><input></td><td><input placeholder="Date"></td><td>□</td></tr><tr><td><input></td><td><input placeholder="Date"></td><td>□</td></tr><tr><td><input></td><td><input placeholder="Date"></td><td>□</td></tr><tr><td><input></td><td><input placeholder="Date"></td><td>□</td></tr></table></div></div></section>
-<section class="sheet planner-page" id="page-month" hidden><h2>Monthly planner</h2><p class="subtitle">A little structure, a lot of possibility.</p><div class="flourish">✿ ❀ ✿</div><div class="fields"><div class="field"><label>MONTH</label><input placeholder="Month"></div><div class="field"><label>FOCUS</label><input placeholder="My focus this month"></div><div class="field full"><label>IMPORTANT DATES & APPOINTMENTS</label><textarea></textarea></div><div class="field"><label>TOP 3 GOALS</label><textarea></textarea></div><div class="field"><label>TO-DO LIST</label><textarea></textarea></div><div class="field"><label>MEALS / SELF-CARE</label><textarea></textarea></div><div class="field"><label>NOTES & IDEAS</label><textarea></textarea></div></div><h3 style="color:var(--plum)">Monthly calendar</h3><div class="weekdays" id="calendar"></div></section>
-<section class="sheet planner-page" id="page-week" hidden><h2>Weekly planner</h2><p class="subtitle">Plan gently, one day at a time.</p><div class="fields"><div class="field"><label>WEEK OF</label><input placeholder="Date range"></div><div class="field"><label>WEEKLY FOCUS</label><input></div></div><div class="weekdays" style="margin-top:18px" id="weekdays"></div><div class="fields" style="margin-top:16px"><div class="field"><label>TOP PRIORITIES</label><textarea></textarea></div><div class="field"><label>REMINDERS</label><textarea></textarea></div></div></section>
-<section class="sheet planner-page" id="page-day" hidden><h2>Daily planner</h2><p class="subtitle">Today is a chance to begin again.</p><div class="fields"><div class="field"><label>DATE</label><input placeholder="Day / Month"></div><div class="field"><label>TODAY'S INTENTION</label><input></div><div class="field"><label>TOP 3 PRIORITIES</label><textarea placeholder="1.&#10;2.&#10;3."></textarea></div><div class="field"><label>TO-DO LIST</label><textarea placeholder="□&#10;□&#10;□"></textarea></div><div class="field full"><label>SCHEDULE</label><table class="table"><tr><td style="width:22%">8:00</td><td><input></td></tr><tr><td style="width:22%">9:00</td><td><input></td></tr><tr><td style="width:22%">10:00</td><td><input></td></tr><tr><td style="width:22%">11:00</td><td><input></td></tr><tr><td style="width:22%">12:00</td><td><input></td></tr><tr><td style="width:22%">13:00</td><td><input></td></tr><tr><td style="width:22%">14:00</td><td><input></td></tr><tr><td style="width:22%">15:00</td><td><input></td></tr><tr><td style="width:22%">16:00</td><td><input></td></tr></table></div><div class="field"><label>WATER / MOVEMENT / BREAKS</label><textarea></textarea></div><div class="field"><label>GRATITUDE & NOTES</label><textarea></textarea></div></div></section>
-<section class="sheet planner-page" id="page-habits" hidden><h2>Habit tracker</h2><p class="subtitle">Celebrate consistency, not perfection.</p><div class="fields"><div class="field"><label>MONTH</label><input placeholder="Month"></div><div class="field"><label>MY HABIT INTENTION</label><input></div></div><div style="overflow-x:auto;margin-top:20px"><table class="table" id="habitTable"></table></div><div class="fields" style="margin-top:20px"><div class="field"><label>WHAT WENT WELL?</label><textarea></textarea></div><div class="field"><label>WHAT WILL I ADJUST?</label><textarea></textarea></div></div></section>
-<section class="sheet planner-page" id="page-notes" hidden><h2>Notes & ideas</h2><p class="subtitle">A lovely place for everything on your mind.</p><div class="flourish">❀ ✿ ❀</div><div class="linebox" contenteditable="true" style="min-height:570px"></div></section>
-</main></div>
+<header><div class="brand">✿ Coloring Magic AI · Calendar Studio</div><a href="./index.html">← Coloring Pages</a></header>
+<section class="hero"><div class="eyebrow">PERSONALIZED · PRINTABLE · 12 MONTHS</div><h1>Your year, beautifully planned</h1><p>Create a unique monthly calendar and download your ready-to-print PDF.</p></section>
+<main class="wrap"><section class="panel">
+<h2>Customize your calendar</h2><p class="intro">Choose the year, page style and holiday region. Your PDF will be created automatically.</p>
+<div class="formgrid">
+<div class="field"><label for="year">CALENDAR YEAR</label><input id="year" type="number" min="1900" max="2200" value="2027"></div>
+<div class="field"><label for="region">HOLIDAY REGION</label><select id="region"><option value="US">United States</option><option value="PL">Poland</option><option value="UK">United Kingdom (England & Wales)</option><option value="none">No public holidays</option></select></div>
+<div class="field"><label for="style">DESIGN COLLECTION</label><select id="style"><option value="seasonal">Seasonal wonderland (different each month)</option><option value="garden">Garden & flowers</option><option value="cute">Cute and playful</option><option value="minimal">Elegant minimal</option></select></div>
+<div class="field"><label for="weekstart">WEEK STARTS ON</label><select id="weekstart"><option value="0">Sunday</option><option value="1">Monday</option></select></div>
+<div class="field full"><label for="title">OPTIONAL COVER TITLE</label><input id="title" maxlength="48" placeholder="My 2027 Calendar (optional)"></div>
+</div>
+<div class="preview"><strong>Your PDF includes</strong><ul><li>12 beautifully decorated monthly pages, one month per page.</li><li>Correct dates and weekdays for the selected year.</li><li>Large writing spaces inside each day.</li><li>Optional public holidays for your selected region.</li><li>High-quality landscape pages, ready to print.</li></ul></div>
+<div class="actions"><button id="generate">Create my Calendar PDF</button><span id="status" role="status">No account or signup needed.</span></div>
+</section><p class="foot">Made for your plans, memories and little everyday moments. ✿</p></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-const names=['January','February','March','April','May','June','July','August','September','October','November','December'];
-document.getElementById('yearMonths').innerHTML=names.map(n=>'<div class="month"><b>'+n+'</b><textarea aria-label="'+n+' plans" placeholder="Plans, dates, little wins..."></textarea></div>').join('');
-const days=['MON','TUE','WED','THU','FRI','SAT','SUN'];
-document.getElementById('weekdays').innerHTML=days.map(d=>'<div class="day"><b>'+d+'</b><textarea aria-label="'+d+' plans" placeholder="Plans..."></textarea></div>').join('');
-document.getElementById('calendar').innerHTML=days.map(d=>'<div class="day" style="min-height:270px"><b>'+d+'</b><textarea placeholder="Dates & notes" style="min-height:220px"></textarea></div>').join('');
-document.getElementById('habitTable').innerHTML='<tr><th>Habit</th>'+Array.from({length:31},(_,i)=>'<th>'+(i+1)+'</th>').join('')+'</tr>'+Array.from({length:8},(_,i)=>'<tr><td><input placeholder="Habit '+(i+1)+'" style="min-width:110px"></td>'+Array.from({length:31},()=>'<td style="text-align:center"><input type="checkbox" aria-label="Habit completion" style="width:auto"></td>').join('')+'</tr>').join('');
-document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.planner-page').forEach(p=>p.hidden=true);document.getElementById('page-'+b.dataset.page).hidden=false;}));
+const $=id=>document.getElementById(id);
+const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const palettes={
+ seasonal:[['#d9f0f1','#438d91','#f5fbfb'],['#fbe5ed','#c75d82','#fff8fa'],['#e3f2d9','#658c4e','#f9fff5'],['#fce8d9','#d17a54','#fffaf5'],['#fff0bd','#a98b37','#fffdf3'],['#d9f0e9','#4f9b89','#f7fffc'],['#dceafa','#547da8','#f8fbff'],['#ffeadb','#d77b51','#fff9f3'],['#f9e3ed','#aa6e9a','#fff9fc'],['#eee4fa','#8264a6','#fbf8ff'],['#f8e6d8','#a96b48','#fffaf6'],['#e1edf7','#557a9b','#f8fbff']],
+ garden:[['#e6f1dc','#63854d','#fbfff8'],['#f7e5ef','#b66f91','#fff9fc'],['#e3f0d9','#638b4e','#fbfff8'],['#fcebdc','#b97950','#fffaf6']],
+ cute:[['#fce5ee','#bd668a','#fff9fc'],['#e3f0ff','#6489b8','#f8fbff'],['#fff0c9','#ad8b3e','#fffdf4'],['#e4f2df','#6f9860','#fbfff9']],
+ minimal:[['#edf0ef','#596b68','#ffffff'],['#f2eaf0','#876b7d','#ffffff'],['#edf0f5','#697a92','#ffffff']]
+};
+function hexRgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
+function setFill(doc,h){doc.setFillColor(...hexRgb(h))}
+function setDraw(doc,h){doc.setDrawColor(...hexRgb(h))}
+function setText(doc,h){doc.setTextColor(...hexRgb(h))}
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+function nthWeekday(y,m,w,n){let d=new Date(y,m,1),offset=(w-d.getDay()+7)%7;return new Date(y,m,1+offset+7*(n-1))}
+function lastWeekday(y,m,w){let d=new Date(y,m+1,0);return new Date(y,m+1,0-((d.getDay()-w+7)%7))}
+function holidayMap(y,region){
+ const map={};const add=(d,n)=>{if(d.getFullYear()===y){let key=d.getMonth()+'-'+d.getDate();(map[key]??=[]).push(n)}};
+ if(region==='US'){[['New Year’s Day',0,1],['Independence Day',6,4],['Veterans Day',10,11],['Christmas Day',11,25]].forEach(([n,m,d])=>add(new Date(y,m,d),n));add(nthWeekday(y,0,1,3),'Martin Luther King Jr. Day');add(nthWeekday(y,1,1,3),'Presidents’ Day');add(lastWeekday(y,4,1),'Memorial Day');add(nthWeekday(y,8,1,1),'Labor Day');add(nthWeekday(y,9,1,2),'Columbus Day');add(nthWeekday(y,10,4,4),'Thanksgiving');}
+ if(region==='PL'){[['New Year’s Day',0,1],['Epiphany',0,6],['Labour Day',4,1],['Constitution Day',4,3],['Assumption Day',7,15],['All Saints’ Day',10,1],['Independence Day',10,11],['Christmas Day',11,25],['Second Christmas Day',11,26]].forEach(([n,m,d])=>add(new Date(y,m,d),n));let e=easter(y);add(e,'Easter Sunday');add(new Date(y,e.getMonth(),e.getDate()+1),'Easter Monday');add(new Date(y,e.getMonth(),e.getDate()+60),'Corpus Christi');}
+ if(region==='UK'){[['New Year’s Day',0,1],['Christmas Day',11,25],['Boxing Day',11,26]].forEach(([n,m,d])=>add(new Date(y,m,d),n));let e=easter(y);add(new Date(y,e.getMonth(),e.getDate()-2),'Good Friday');add(new Date(y,e.getMonth(),e.getDate()+1),'Easter Monday');add(nthWeekday(y,4,1,1),'Early May bank holiday');add(lastWeekday(y,4,1),'Spring bank holiday');add(lastWeekday(y,7,1),'Summer bank holiday');}
+ return map;
+}
+function decorate(doc,x,y,w,h,style,idx,accent){
+ const motifs=['✿','❀','✧','❋','❄','♥','☘','✦'];setText(doc,accent);doc.setFont('times','normal');doc.setFontSize(style==='minimal'?15:22);
+ for(let j=0;j<12;j++){let px=x+12+(j*47)%(w-24),py=y+18+Math.floor(j/6)*(h-35);doc.text(motifs[(idx+j)%motifs.length],px,py);}
+ doc.setLineWidth(1.2);setDraw(doc,accent);doc.roundedRect(x+5,y+5,w-10,h-10,8,8,'S');
+}
+function createPdf(){
+ const year=Number($('year').value);if(!Number.isInteger(year)||year<1900||year>2200){$('status').textContent='Please enter a year between 1900 and 2200.';return}
+ if(!window.jspdf){$('status').textContent='PDF library did not load. Please refresh and try again.';return}
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const region=$('region').value,style=$('style').value,start=Number($('weekstart').value),title=$('title').value.trim(),holidays=holidayMap(year,region);
+ const labels=start===0?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ for(let m=0;m<12;m++){
+  if(m)doc.addPage();let pal=palettes[style][style==='seasonal'?m: m%palettes[style].length],bg=pal[0],accent=pal[1],paper=pal[2];
+  setFill(doc,bg);doc.rect(0,0,297,210,'F');decorate(doc,5,5,287,200,style,m,accent);
+  setFill(doc,paper);doc.roundedRect(12,12,273,186,5,5,'F');
+  setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(29);doc.text(monthNames[m]+' '+year,148.5,35,{align:'center'});
+  if(title){doc.setFont('helvetica','normal');doc.setFontSize(8);setText(doc,'#756b75');doc.text(title,148.5,42,{align:'center'});}
+  let gx=19,gy=53,gw=259,headerH=12,gridH=128,cw=gw/7,rh=gridH/6;
+  setFill(doc,bg);doc.roundedRect(gx,gy,gw,headerH,2,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);setText(doc,accent);
+  labels.forEach((lab,i)=>doc.text(lab.toUpperCase(),gx+cw*i+cw/2,gy+8,{align:'center'}));
+  const first=new Date(year,m,1).getDay(),offset=(first-start+7)%7,days=new Date(year,m+1,0).getDate();
+  for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+   let x=gx+c*cw,y=gy+headerH+r*rh,index=r*7+c,day=index-offset+1;
+   setFill(doc,paper);doc.rect(x,y,cw,rh,'F');setDraw(doc,bg);doc.setLineWidth(.45);doc.rect(x,y,cw,rh,'S');
+   if(day>0&&day<=days){
+    setText(doc,'#34413f');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(String(day),x+3,y+6);
+    let hol=holidays[m+'-'+day];if(hol){setText(doc,accent);doc.setFont('helvetica','italic');doc.setFontSize(6.3);let lines=doc.splitTextToSize(hol.join(', '),cw-5);doc.text(lines.slice(0,2),x+3,y+11);}
+   }
+  }
+  setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(9);doc.text(style==='minimal'?'Make space for what matters.':'A beautiful month of little moments ✿',148.5,190,{align:'center'});
+ }
+ const suffix=region==='none'?'no-holidays':region.toLowerCase();doc.save('calendar-'+year+'-'+suffix+'.pdf');$('status').textContent='Your 12-page PDF has been created.';
+}
+$('generate').addEventListener('click',createPdf);
 </script>
 </body></html>
