@@ -11,6 +11,7 @@ export default {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
       let body;
       try { body = await readJsonLimited(request); } catch (error) { return json({ error: error.message || "Invalid JSON." }, error.status || 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Request body must be a JSON object." }, 400);
       const idea = typeof body.idea === "string" ? body.idea.trim() : "";
       const style = typeof body.style === "string" ? body.style.slice(0, 60) : "bold colorful graphic";
       if (!idea || idea.length > 500) return json({ error: "Describe your design in 1–500 characters." }, 400);
@@ -34,6 +35,7 @@ export default {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
       let body;
       try { body = await readJsonLimited(request); } catch (error) { return json({ error: error.message || "Invalid JSON." }, error.status || 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Request body must be a JSON object." }, 400);
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
       const style = body.style === "simple" ? "simple" : "detailed";
       if (!prompt || prompt.length > 700) return json({ error: "Please enter a prompt (maximum 700 characters)." }, 400);
