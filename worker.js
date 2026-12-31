@@ -189,6 +189,7 @@ export class DailyLimiter {
         return json({ error: "Refund failed." }, 503);
       }
     }
+    if (path !== "/check") return json({ error: "Not found." }, 404);
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
     const minute = Math.floor(now / 60000);
