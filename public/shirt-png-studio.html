@@ -6,13 +6,13 @@
 <header><b>✦ Coloring Magic AI · Shirt PNG Studio</b><nav><a href="./index.html">Home</a>　<a href="./coloring-book.html">Coloring Book</a>　<a href="./activity-book.html">Activity Books</a>　<a href="./kdp-studio.html">KDP Studio</a>　<a href="./planner.html">Calendar Studio</a>　<a href="./shirt-png-studio.html" aria-current="page">Shirt PNG Studio</a></nav></header>
 <section class="hero"><div class="muted">ORIGINAL T-SHIRT GRAPHICS · DTF · SUBLIMATION</div><h1>Shirt PNG Studio</h1><p class="muted">Create a colorful design concept and export a transparent PNG.</p></section>
 <main class="wrap"><section class="panel"><h2>Customize your design</h2><p class="muted">Start with an original leopard bow graphic. Edit the wording and colors.</p>
-<div class="field"><label>AI DESIGN IDEA</label><textarea id="idea" rows="4" style="width:100%;padding:11px;border:1px solid #e6deef;border-radius:10px;font:inherit" placeholder="Example: pink leopard bow with sparkling rhinestones, cute coquette style, layered flowers">A glamorous pink leopard-print bow with tiny sparkling stars, feminine coquette style, detailed pink and black artwork</textarea></div><div class="field"><label>DESIGN STYLE</label><select id="style"><option value="leopard">Leopard bow glam</option><option value="floral">Floral bow</option><option value="rainbow">Rainbow sparkle</option></select></div>
+<div class="field"><label>AI DESIGN IDEA</label><textarea id="idea" maxlength="350" rows="4" style="width:100%;padding:11px;border:1px solid #e6deef;border-radius:10px;font:inherit" placeholder="Example: pink leopard bow with sparkling rhinestones, cute coquette style, layered flowers">A glamorous pink leopard-print bow with tiny sparkling stars, feminine coquette style, detailed pink and black artwork</textarea></div><div class="field"><label>DESIGN STYLE</label><select id="style"><option value="leopard">Leopard bow glam</option><option value="floral">Floral bow</option><option value="rainbow">Rainbow sparkle</option></select></div>
 <div class="field"><label for="headline">MAIN TEXT</label><input id="headline" maxlength="24" value="SASSY & CLASSY"><small class="muted" id="headline-count"></small></div>
 <div class="field"><label for="subline">SMALL TEXT</label><input id="subline" maxlength="34" value="A LITTLE WILD, A LOT OF STYLE"><small class="muted" id="subline-count"></small></div>
 <div class="field"><label>PRIMARY COLOR</label><input id="primary" type="color" value="#f08ab8"></div>
 <div class="field"><label>ACCENT COLOR</label><input id="accent" type="color" value="#432038"></div>
 <div class="field"><label>TEXT COLOR</label><input id="ink" type="color" value="#29202a"></div>
-<div class="field"><label for="batch">NUMBER OF AI DESIGNS</label><select id="batch"><option value="1">1 design — 1 AI credit</option><option value="2">2 variations — up to 2 AI credits</option><option value="4" selected>4 variations — up to 4 AI credits</option></select><small class="muted">Each variation uses one AI request. The server stops the batch when the daily limit is reached.</small></div><div class="field"><label>EXPORT SIZE</label><select id="size"><option value="4500">4500 × 5400 px — 300 DPI workflow</option><option value="3000">3000 × 3600 px</option><option value="2000">2000 × 2400 px — preview</option></select></div>
+<div class="field"><label for="batch">NUMBER OF AI DESIGNS</label><select id="batch"><option value="1">1 design — 1 AI credit</option><option value="2">2 variations — up to 2 AI credits</option><option value="3" selected>3 variations — up to 3 AI credits</option></select><small class="muted">Each variation uses one AI request. The server stops the batch when the daily limit is reached.</small></div><div class="field"><label>EXPORT SIZE</label><select id="size"><option value="4500">4500 × 5400 px — 300 DPI workflow</option><option value="3000">3000 × 3600 px</option><option value="2000">2000 × 2400 px — preview</option></select></div>
 <button id="ai" style="margin-top:8px">✦ Generate with AI</button><p id="aistatus" class="muted" role="status">AI generation uses your connected Cloudflare Workers AI service and may consume usage credits.</p><button id="update">Use editable template preview</button><div class="actions"><button id="png">Download transparent PNG</button><button id="zip" class="secondary">Download all as ZIP</button></div><div id="gallery" class="actions" style="flex-wrap:wrap"></div>
 <p class="muted">Create an AI artwork concept or customize the vector template. White background is removed during PNG export; inspect edges before commercial printing.</p></section>
 <section class="panel"><h2>Live preview</h2><div class="preview"><div class="artbox" id="artbox"></div></div><p class="muted">Checkerboard indicates transparent background; it will not appear in the downloaded PNG.</p></section></main>
@@ -32,7 +32,41 @@ function updateCounters(){
 let aiImage=null,aiImages=[];async function render(){if(!aiImage){$('artbox').innerHTML=svgMarkup();return;}$('artbox').innerHTML='<span class="muted">Preparing transparent preview…</span>';try{const blob=await makePng(aiImage),url=URL.createObjectURL(blob);$('artbox').innerHTML='<img src="'+url+'" alt="Processed transparent AI shirt graphic preview" style="width:100%;height:100%;object-fit:contain">';}catch{$('artbox').innerHTML='<img src="'+aiImage+'" alt="Unprocessed AI shirt preview" style="width:100%;height:100%;object-fit:contain">';}}
 function showGallery(){const g=$('gallery');g.innerHTML='';aiImages.forEach((src,i)=>{const b=document.createElement('button');b.className='secondary';b.textContent='Preview '+(i+1);b.onclick=()=>{aiImage=src;render()};g.appendChild(b)})}
 ['style','headline','subline','primary','accent','ink'].forEach(id=>$(id).addEventListener('input',()=>{aiImage=null;updateCounters();render()}));updateCounters();$('update').onclick=()=>{aiImage=null;render()};
-$('ai').onclick=async()=>{const idea=$('idea').value.trim();if(!idea){$('aistatus').textContent='Write a design idea first.';return;}const btn=$('ai'),total=Number($('batch').value);btn.disabled=true;aiImages=[];aiImage=null;showGallery();for(let i=0;i<total;i++){btn.textContent='Generating '+(i+1)+' / '+total+'…';$('aistatus').textContent='Creating variation '+(i+1)+' of '+total+'. Keep this tab open.';try{const res=await fetch('/api/shirt-generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idea:idea+'. Use this exact color palette: primary '+$('primary').value+', accent '+$('accent').value+', text '+$('ink').value+'.'+(total>1?' Create a distinct original variation number '+(i+1)+' with a different layout and decorative details.':''),style:$('style').selectedOptions[0].text})});const data=await res.json();if(!res.ok)throw new Error(data.error||'Generation failed');aiImages.push(data.image);if(!aiImage)aiImage=data.image;render();showGallery();$('aistatus').textContent='Variation '+(i+1)+' ready. Remaining today on this network: '+(Number.isFinite(data.remaining)?data.remaining:'unavailable')+'.';}catch(e){$('aistatus').textContent='Variation '+(i+1)+' failed: '+e.message+' — '+aiImages.length+' completed.';break;}}if(aiImages.length)$('aistatus').textContent=aiImages.length+' AI design(s) created. Remaining today on this network: '+(await fetch('/api/usage').then(r=>r.json()).then(d=>Number.isFinite(d.remaining)?d.remaining:'unavailable').catch(()=>'unavailable'))+'. Choose a preview and export.';btn.disabled=false;btn.textContent='✦ Generate with AI';};
+$('ai').onclick=async()=>{
+ const idea=$('idea').value.trim();
+ if(!idea){$('aistatus').textContent='Write a design idea first.';$('idea').focus();return;}
+ if(idea.length>350){$('aistatus').textContent='Keep the design idea under 350 characters.';return;}
+ const btn=$('ai'),total=Number($('batch').value);
+ btn.disabled=true;aiImages=[];aiImage=null;showGallery();
+ let failed=false;
+ try{
+  for(let i=0;i<total;i++){
+   btn.textContent='Generating '+(i+1)+' / '+total+'…';
+   $('aistatus').textContent='Creating variation '+(i+1)+' of '+total+'. Keep this tab open.';
+   const response=await fetch('/api/shirt-generate',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({idea:idea+'. Use this exact color palette: primary '+$('primary').value+', accent '+$('accent').value+', text '+$('ink').value+'.'+(total>1?' Create a distinct original variation number '+(i+1)+' with a different layout and decorative details.':''),style:$('style').selectedOptions[0].text})
+   });
+   let data;
+   try{data=await response.json();}catch{throw new Error('The image service returned an invalid response. Check the latest Worker deployment.');}
+   if(!response.ok)throw new Error(data.error||'Generation failed.');
+   if(typeof data.image!=='string'||!data.image.startsWith('data:image/'))throw new Error('The image service returned an invalid image.');
+   aiImages.push(data.image);
+   if(!aiImage)aiImage=data.image;
+   await render();showGallery();
+   $('aistatus').textContent='Variation '+(i+1)+' ready.';
+  }
+ }catch(error){
+  failed=true;
+  $('aistatus').textContent='Generation stopped: '+(error instanceof TypeError?'Could not connect to the image service. Check the deployment and internet connection.':error.message)+' '+aiImages.length+' completed.';
+ }finally{
+  btn.disabled=false;btn.textContent='✦ Generate with AI';
+ }
+ if(aiImages.length){
+  const remaining=await fetch('/api/usage').then(async response=>{const data=await response.json();return response.ok&&Number.isFinite(data.remaining)?data.remaining:'unavailable';}).catch(()=>'unavailable');
+  $('aistatus').textContent=aiImages.length+' AI design(s) created'+(failed?' before generation stopped.':'.')+' Remaining today on this network: '+remaining+'. Choose a preview and export.';
+ }
+};
 async function makePng(source){
  return new Promise((resolve,reject)=>{
   let url=null;const img=new Image();
