@@ -222,3 +222,24 @@ test("invalid non-string AI image payload is rejected and refunded", async () =>
   assert.equal(usage.used, 0);
   assert.equal(usage.remaining, 3);
 });
+
+test("JSON null and array bodies return 400 on both generation endpoints", async () => {
+  let calls = 0;
+  const env = makeEnv(async () => { calls++; return { image: "unused" }; });
+  for (const endpoint of ["/api/generate", "/api/shirt-generate"]) {
+    for (const body of ["null", "[]"]) {
+      const response = await worker.fetch(new Request("https://site.test" + endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.8" },
+        body
+      }), env);
+      assert.equal(response.status, 400);
+      assert.match((await response.json()).error, /JSON object/);
+    }
+  }
+  assert.equal(calls, 0);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+});
