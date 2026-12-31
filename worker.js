@@ -25,9 +25,10 @@ export default {
       try {
         const result = await env.AI.run(MODEL, { prompt, steps: 4 });
         if (!result || typeof result.image !== "string" || !result.image.trim()) throw new Error("No valid image returned");
+        await completeAiLimit(request, env, limit.reservationId);
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
-        await refundAiLimit(request, env);
+        await refundAiLimit(request, env, limit.reservationId);
         return json({ error: "AI design generation is temporarily unavailable. Your daily generation credit was refunded." }, 503);
       }
     }
@@ -49,9 +50,10 @@ export default {
       try {
         const result = await env.AI.run(MODEL, { prompt: fullPrompt, steps: 4 });
         if (!result || typeof result.image !== "string" || !result.image.trim()) throw new Error("No valid image returned");
+        await completeAiLimit(request, env, limit.reservationId);
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
-        await refundAiLimit(request, env);
+        await refundAiLimit(request, env, limit.reservationId);
         return json({ error: "Image generation is temporarily unavailable. Your daily generation credit was refunded." }, 503);
       }
     }
@@ -150,17 +152,23 @@ async function enforceAiLimit(request, env, product) {
   }
 }
 
-async function refundAiLimit(request, env) {
+async function refundAiLimit(request, env, reservationId) {
   try {
-    if (!env.DAILY_LIMITER) return false;
+    if (!env.DAILY_LIMITER || !reservationId) return false;
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
-    const response = await stub.fetch("https://rate-limit/refund", { method: "POST" });
+    const response = await stub.fetch("https://rate-limit/refund", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reservationId }) });
     return response.ok;
-  } catch {
-    // Preserve the original generation error if the refund call itself fails.
-    return false;
-  }
+  } catch { return false; }
+}
+async function completeAiLimit(request, env, reservationId) {
+  try {
+    if (!env.DAILY_LIMITER || !reservationId) return false;
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
+    const response = await stub.fetch("https://rate-limit/complete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reservationId }) });
+    return response.ok;
+  } catch { return false; }
 }
 
 /* Per-IP protection: 4 AI requests per minute and 3 per UTC day,
@@ -176,20 +184,24 @@ export class DailyLimiter {
       return json({ remaining: Math.max(0, 3 - daily), limit: 3, used: daily, reset: "UTC midnight" });
     }
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-    if (path === "/refund") {
+    if (path === "/refund" || path === "/complete") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid reservation." }, 400); }
+      const reservationId = typeof body?.reservationId === "string" ? body.reservationId : "";
+      if (!reservationId) return json({ error: "Reservation ID required." }, 400);
       try {
-        await this.state.storage.transaction(async txn => {
+        const updated = await this.state.storage.transaction(async txn => {
           const saved = await txn.get("usage") || {};
-          const day = new Date().toISOString().slice(0, 10);
-          if (saved.day === day && saved.daily > 0) {
-            saved.daily -= 1;
-            await txn.put("usage", saved);
-          }
+          const reservations = saved.reservations || {};
+          if (!reservations[reservationId]) return false;
+          delete reservations[reservationId];
+          if (path === "/refund" && saved.day === new Date().toISOString().slice(0, 10) && saved.daily > 0) saved.daily -= 1;
+          saved.reservations = reservations;
+          await txn.put("usage", saved);
+          return true;
         });
-        return json({ refunded: true });
-      } catch {
-        return json({ error: "Refund failed." }, 503);
-      }
+        return json(path === "/refund" ? { refunded: updated } : { completed: updated });
+      } catch { return json({ error: "Reservation update failed." }, 503); }
     }
     if (path !== "/check") return json({ error: "Not found." }, 404);
     const now = Date.now();
@@ -202,10 +214,13 @@ export class DailyLimiter {
         const minuteCount = saved.minute === minute ? (saved.minuteCount || 0) : 0;
         if (minuteCount >= 4) return { allowed: false, retryAfter: 60 - Math.floor((now % 60000) / 1000), reason: "Too many requests. Please wait a minute and try again." };
         if (daily >= 3) return { allowed: false, retryAfter: Math.max(60, Math.ceil((Date.parse(day + "T00:00:00Z") + 86400000 - now) / 1000)), reason: "Daily AI generation limit reached for this network. Please try again tomorrow." };
-        await txn.put("usage", { day, daily: daily + 1, minute, minuteCount: minuteCount + 1 });
-        return { allowed: true, daily: daily + 1, remaining: Math.max(0, 3 - daily - 1) };
+        const reservations = saved.day === day && saved.reservations ? saved.reservations : {};
+        const reservationId = crypto.randomUUID();
+        reservations[reservationId] = true;
+        await txn.put("usage", { day, daily: daily + 1, minute, minuteCount: minuteCount + 1, reservations });
+        return { allowed: true, daily: daily + 1, remaining: Math.max(0, 3 - daily - 1), reservationId };
       });
-      return result.allowed ? json({ allowed: true, daily: result.daily, remaining: result.remaining }) : json({ error: result.reason, retryAfter: result.retryAfter }, 429);
+      return result.allowed ? json({ allowed: true, daily: result.daily, remaining: result.remaining, reservationId: result.reservationId }) : json({ error: result.reason, retryAfter: result.retryAfter }, 429);
     } catch {
       return json({ error: "Could not verify generation limits." }, 503);
     }
