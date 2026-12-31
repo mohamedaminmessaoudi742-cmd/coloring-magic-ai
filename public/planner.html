@@ -128,27 +128,39 @@ function createPdf(){
  if(!window.jspdf){$('status').textContent='PDF library did not load. Please refresh and try again.';return}
  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const region=$('region').value,style=$('style').value,start=Number($('weekstart').value),title=$('title').value.trim(),holidays=holidayMap(year,region);
  const labels=start===0?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ const headerColors=['#e78ba6','#e9a34f','#9bbd70','#70aaa2','#79a6d0','#a88ac4','#d18a9d'];
+ const softColors=['#fff5f7','#fff8ee','#f5faef','#f0f9f7','#f1f6fc','#f7f2fb','#fff4f1'];
  for(let m=0;m<12;m++){
   if(m)doc.addPage();let pal=palettes[style][style==='seasonal'?m: m%palettes[style].length],bg=pal[0],accent=pal[1],paper=pal[2];
   setFill(doc,bg);doc.rect(0,0,297,210,'F');decorate(doc,5,5,287,200,style,m,accent);
   setFill(doc,paper);doc.roundedRect(12,12,273,186,5,5,'F');
+  // Soft color wash behind the month heading.
+  setFill(doc,bg);doc.roundedRect(62,17,173,24,7,7,'F');
   setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(29);doc.text(monthNames[m]+' '+year,148.5,35,{align:'center'});
-  if(title){doc.setFont('helvetica','normal');doc.setFontSize(8);setText(doc,'#756b75');doc.text(title,148.5,42,{align:'center'});}
-  let gx=19,gy=53,gw=259,headerH=12,gridH=128,cw=gw/7,rh=gridH/6;
-  setFill(doc,bg);doc.roundedRect(gx,gy,gw,headerH,2,2,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);setText(doc,accent);
-  labels.forEach((lab,i)=>doc.text(lab.toUpperCase(),gx+cw*i+cw/2,gy+8,{align:'center'}));
+  if(title){doc.setFont('helvetica','normal');doc.setFontSize(8);setText(doc,'#756b75');doc.text(title,148.5,45,{align:'center'});}
+  let gx=19,gy=53,gw=259,headerH=12,gridH=116,cw=gw/7,rh=gridH/6;
+  labels.forEach((lab,i)=>{
+   let hx=gx+cw*i;setFill(doc,headerColors[i]);doc.roundedRect(hx,gy,cw,headerH,1.5,1.5,'F');
+   setText(doc,'#ffffff');doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.text(lab.toUpperCase(),hx+cw/2,gy+7.5,{align:'center'});
+  });
   const first=new Date(year,m,1).getDay(),offset=(first-start+7)%7,days=new Date(year,m+1,0).getDate();
-  for(let r=0;r<6;r++)for(let c=0;c<7;c++){
-   let x=gx+c*cw,y=gy+headerH+r*rh,index=r*7+c,day=index-offset+1;
-   setFill(doc,paper);doc.rect(x,y,cw,rh,'F');setDraw(doc,bg);doc.setLineWidth(.45);doc.rect(x,y,cw,rh,'S');
+  for(let r=0;r<6;r++)for(let col=0;col<7;col++){
+   let x=gx+col*cw,y=gy+headerH+r*rh,index=r*7+col,day=index-offset+1;
+   let tint=(col===0||col===6)?softColors[(m+col)%softColors.length]:paper;
+   setFill(doc,tint);doc.rect(x,y,cw,rh,'F');setDraw(doc,bg);doc.setLineWidth(.55);doc.rect(x,y,cw,rh,'S');
    if(day>0&&day<=days){
-    setText(doc,'#34413f');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(String(day),x+3,y+6);
-    let hol=holidays[m+'-'+day];if(hol){setText(doc,accent);doc.setFont('helvetica','italic');doc.setFontSize(6.3);let lines=doc.splitTextToSize(hol.join(', '),cw-5);doc.text(lines.slice(0,2),x+3,y+11);}
+    setText(doc,(col===0||col===6)?accent:'#34413f');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text(String(day),x+3,y+6);
+    let hol=holidays[m+'-'+day];if(hol){setFill(doc,bg);doc.roundedRect(x+2,y+9,cw-4,Math.min(8,rh-10),1,1,'F');setText(doc,accent);doc.setFont('helvetica','italic');doc.setFontSize(5.8);let lines=doc.splitTextToSize(hol.join(', '),cw-6);doc.text(lines.slice(0,2),x+3,y+13);}
    }
   }
+  // Extra illustrated flower stickers in the outer margins.
+  flower(doc,14,48,5,style==='minimal'?'#d8dfe0':'#f5a8bf','#e8c35b');
+  flower(doc,283,48,5,style==='minimal'?'#d8dfe0':'#ffffff','#e8c35b');
+  flower(doc,14,187,4,style==='minimal'?'#d8dfe0':'#f5a8bf','#e8c35b');
+  flower(doc,283,187,4,style==='minimal'?'#d8dfe0':'#ffffff','#e8c35b');
   setText(doc,accent);doc.setFont('times','italic');doc.setFontSize(9);doc.text(style==='minimal'?'Make space for what matters.':'A beautiful month of little moments ✿',148.5,190,{align:'center'});
  }
- const suffix=region==='none'?'no-holidays':region.toLowerCase();doc.save('calendar-'+year+'-'+suffix+'.pdf');$('status').textContent='Your 12-page PDF has been created.';
+ const suffix=region==='none'?'no-holidays':region.toLowerCase();doc.save('calendar-'+year+'-'+suffix+'.pdf');$('status').textContent='Your colorful 12-page PDF has been created.';
 }
 $('generate').addEventListener('click',createPdf);
 </script>
