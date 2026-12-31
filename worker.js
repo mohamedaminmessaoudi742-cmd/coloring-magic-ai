@@ -6,7 +6,7 @@ export default {
     if (url.pathname === "/api/shirt-generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
       let body;
-      try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
+      try { body = await readJsonLimited(request); } catch (error) { return json({ error: error.message || "Invalid JSON." }, error.status || 400); }
       const idea = typeof body.idea === "string" ? body.idea.trim() : "";
       const style = typeof body.style === "string" ? body.style.slice(0, 60) : "bold colorful graphic";
       const headline = typeof body.headline === "string" ? body.headline.trim().slice(0, 40) : "";
@@ -52,6 +52,27 @@ function json(data, status = 200) {
 }
 
 
+
+async function readJsonLimited(request) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > 8192) {
+    const error = new Error("Request body is too large.");
+    error.status = 413;
+    throw error;
+  }
+  const raw = await request.text();
+  if (raw.length > 8192) {
+    const error = new Error("Request body is too large.");
+    error.status = 413;
+    throw error;
+  }
+  try { return JSON.parse(raw); }
+  catch {
+    const error = new Error("Invalid JSON.");
+    error.status = 400;
+    throw error;
+  }
+}
 
 async function enforceAiLimit(request, env, product) {
   if (!env.DAILY_LIMITER) return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
