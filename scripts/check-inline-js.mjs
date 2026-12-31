@@ -27,6 +27,21 @@ if (activityBook.includes("'+tr(10)+'")) {
   failed++;
   console.error("activity-book.html contains a leaked translation expression.");
 }
+const coverUsesLocalizedSubtitle = activityBook.includes("const coverSubtitle=tr(10);") &&
+  activityBook.includes('<p class="cover-sub">'+coverSubtitle+'</p>');
+if (!coverUsesLocalizedSubtitle) {
+  failed++;
+  console.error("activity-book.html cover subtitle must use the selected language translation.");
+}
+
+const coloringBook = await readFile(new URL("coloring-book.html", root), "utf8");
+const usageCheck = coloringBook.indexOf("fetch('/api/usage'");
+const firstGeneration = coloringBook.indexOf("fetch('/api/generate'");
+if (usageCheck < 0 || firstGeneration < 0 || usageCheck > firstGeneration) {
+  failed++;
+  console.error("coloring-book.html must verify available credits before starting page generation.");
+}
+
 const bankMatch = activityBook.match(/const wordBank=\{([\s\S]*?)\};/);
 if (!bankMatch) {
   failed++;
