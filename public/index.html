@@ -58,8 +58,8 @@
       <button class="style active" data-style="detailed" type="button"><strong>✧ Detailed</strong><small>More patterns and details</small></button>
     </div>
     <button class="generate" id="generate" type="button">✦ Create my coloring page</button>
-    <p class="tiny">Generate up to 3 coloring pages per day for free. Your prompt is sent securely to the image generator.</p>
-    <div class="notice" id="status" role="status">3 free generations per day. AI image generation is active when deployed.</div>
+    <p class="tiny">AI generation is protected by fair-use limits. Your prompt is sent to the image generator.</p>
+    <div class="notice" id="status" role="status">AI image generation is active when deployed. Fair-use protection helps prevent automated abuse.</div>
   </div>
   <div class="panel preview">
     <div class="preview-head"><div><h2>Your printable preview</h2><p class="hint" style="margin:5px 0 0">A sample page to get you started</p></div><span class="tag">US LETTER · PORTRAIT</span></div>
@@ -128,7 +128,7 @@
       currentImageData=data.image;
       generatedImage.src=currentImageData;generatedImage.hidden=false;
       document.getElementById('art').style.display='none';
-      statusBox.textContent='Your AI coloring page is ready! Free generations remaining today: '+data.remaining+'.';
+      statusBox.textContent='Your AI coloring page is ready!';
     }catch(error){statusBox.textContent=error.message;alert(error.message);}
     finally{generate.disabled=false;generate.textContent='✦ Create my coloring page';}
   });
