@@ -243,3 +243,24 @@ test("JSON null and array bodies return 400 on both generation endpoints", async
   }), env)).json();
   assert.equal(usage.used, 0);
 });
+
+
+test("generation failure does not claim a refund when the refund operation fails", async () => {
+  const env = makeEnv(async () => { throw new Error("simulated AI outage"); });
+  const originalGet = env.DAILY_LIMITER.get;
+  env.DAILY_LIMITER.get = id => {
+    const original = originalGet(id);
+    return { fetch: (url, init) => new URL(url).pathname === "/refund"
+      ? Promise.resolve(new Response(JSON.stringify({ error: "simulated refund outage" }), { status: 503, headers: { "content-type": "application/json" } }))
+      : original.fetch(url, init) };
+  };
+  const response = await worker.fetch(post("/api/generate", { prompt: "A fox in a garden" }), env);
+  assert.equal(response.status, 503);
+  const data = await response.json();
+  assert.match(data.error, /could not confirm the credit refund/i);
+  assert.doesNotMatch(data.error, /credit was refunded/i);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 1);
+});
