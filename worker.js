@@ -23,7 +23,7 @@ export default {
         "Highly polished commercial-quality illustration, rich coordinated colors, crisp clean edges, strong readable silhouette, intricate tasteful details, balanced composition, print-ready artwork. No mockup, no shirt, no person, no fabric, no scene, no watermark, no brand logo, no copyrighted character. Plain pure white background.";
       try {
         const result = await env.AI.run(MODEL, { prompt, steps: 4 });
-        if (!result || !result.image) throw new Error("No image returned");
+        if (!result || typeof result.image !== "string" || !result.image.trim()) throw new Error("No valid image returned");
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
         await refundAiLimit(request, env);
@@ -46,7 +46,7 @@ export default {
       const fullPrompt = "Create a printable coloring-book page. " + prompt + ". Cute polished illustration, black ink outlines on a pure white background, " + detail + ". Strict monochrome black and white line art only, no color, no grayscale, no shading, no gradients, no text, no watermark, no frame. Centered portrait composition with clean closed outlines and plenty of white space.";
       try {
         const result = await env.AI.run(MODEL, { prompt: fullPrompt, steps: 4 });
-        if (!result || !result.image) throw new Error("No image returned");
+        if (!result || typeof result.image !== "string" || !result.image.trim()) throw new Error("No valid image returned");
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
         await refundAiLimit(request, env);
