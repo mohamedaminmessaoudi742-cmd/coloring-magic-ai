@@ -3,6 +3,25 @@ const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/shirt-generate") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
+      const idea = typeof body.idea === "string" ? body.idea.trim() : "";
+      const style = typeof body.style === "string" ? body.style.slice(0, 60) : "bold colorful graphic";
+      const headline = typeof body.headline === "string" ? body.headline.trim().slice(0, 40) : "";
+      if (!idea || idea.length > 500) return json({ error: "Describe your design in 1–500 characters." }, 400);
+      const prompt = "Create a premium standalone T-shirt print graphic, isolated centered composition, " + style + ". Concept: " + idea + ". " +
+        (headline ? "Include this exact short readable text: " + headline + ". " : "Do not include any text. ") +
+        "Highly polished commercial-quality illustration, rich coordinated colors, crisp clean edges, strong readable silhouette, intricate tasteful details, balanced composition, print-ready artwork. No mockup, no shirt, no person, no fabric, no scene, no watermark, no brand logo, no copyrighted character. Plain pure white background.";
+      try {
+        const result = await env.AI.run(MODEL, { prompt, steps: 4 });
+        if (!result || !result.image) throw new Error("No image returned");
+        return json({ image: "data:image/jpeg;base64," + result.image });
+      } catch {
+        return json({ error: "AI design generation is temporarily unavailable. Check your Cloudflare AI binding and usage limits." }, 503);
+      }
+    }
     if (url.pathname === "/api/generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
       let body;
