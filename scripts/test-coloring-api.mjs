@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { DailyLimiter } from "../worker.js";
+
+function makeEnv(aiRun) {
+  const values = new Map();
+  const storage = {
+    async get(key) { return values.get(key); },
+    async put(key, value) { values.set(key, structuredClone(value)); },
+    async transaction(callback) {
+      return callback({
+        get: async key => values.get(key),
+        put: async (key, value) => values.set(key, structuredClone(value))
+      });
+    }
+  };
+  const limiter = new DailyLimiter({ storage });
+  const stub = { fetch: (url, init) => limiter.fetch(new Request(url, init)) };
+  return {
+    AI: { run: aiRun },
+    DAILY_LIMITER: { idFromName: () => "test", get: () => stub },
+    ASSETS: { fetch: async () => new Response("asset") },
+    values
+  };
+}
+
+function post(path, body) {
+  return new Request("https://site.test" + path, {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.8" },
+    body: JSON.stringify(body)
+  });
+}
+
+test("coloring endpoint validates prompt before consuming a credit", async () => {
+  let calls = 0;
+  const env = makeEnv(async () => { calls++; return { image: "abc" }; });
+  const response = await worker.fetch(post("/api/generate", { prompt: " " }), env);
+  assert.equal(response.status, 400);
+  assert.equal(calls, 0);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+});
+
+test("coloring endpoint returns the generated image and remaining credits", async () => {
+  const env = makeEnv(async (model, input) => {
+    assert.equal(model, "@cf/black-forest-labs/flux-1-schnell");
+    assert.match(input.prompt, /printable coloring-book page/);
+    return { image: "base64-image" };
+  });
+  const response = await worker.fetch(post("/api/generate", {
+    prompt: "A fox in a garden", style: "simple"
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    image: "data:image/jpeg;base64,base64-image", remaining: 2
+  });
+});
+
+test("failed AI generation refunds the daily credit", async () => {
+  const env = makeEnv(async () => { throw new Error("simulated AI outage"); });
+  const response = await worker.fetch(post("/api/generate", {
+    prompt: "A fox in a garden"
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /credit was refunded/);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+  assert.equal(usage.remaining, 3);
+});
+
+test("shirt and coloring endpoints share the same daily limit", async () => {
+  const env = makeEnv(async () => ({ image: "test-image" }));
+  for (let i = 0; i < 3; i++) {
+    const response = await worker.fetch(post(i === 0 ? "/api/shirt-generate" : "/api/generate", {
+      idea: "A cute fox", prompt: "A cute fox"
+    }), env);
+    assert.equal(response.status, 200);
+  }
+  const blocked = await worker.fetch(post("/api/generate", { prompt: "Another fox" }), env);
+  assert.equal(blocked.status, 429);
+});
