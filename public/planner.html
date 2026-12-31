@@ -62,10 +62,53 @@ function holidayMap(y,region){
  if(region==='UK'){[['New Year’s Day',0,1],['Christmas Day',11,25],['Boxing Day',11,26]].forEach(([n,m,d])=>add(new Date(y,m,d),n));let e=easter(y);add(new Date(y,e.getMonth(),e.getDate()-2),'Good Friday');add(new Date(y,e.getMonth(),e.getDate()+1),'Easter Monday');add(nthWeekday(y,4,1,1),'Early May bank holiday');add(lastWeekday(y,4,1),'Spring bank holiday');add(lastWeekday(y,7,1),'Summer bank holiday');}
  return map;
 }
+function leaf(doc,x,y,scale,fill,angle=0){
+ doc.saveGraphicsState();doc.setFillColor(...hexRgb(fill));doc.setDrawColor(...hexRgb(fill));
+ doc.ellipse(x,y,scale*0.55,scale*0.25,'F');doc.restoreGraphicsState();
+}
+function flower(doc,x,y,r,petal,center){
+ doc.setFillColor(...hexRgb(petal));
+ for(let k=0;k<8;k++){let a=k*Math.PI/4;doc.ellipse(x+Math.cos(a)*r*.62,y+Math.sin(a)*r*.62,r*.34,r*.23,'F');}
+ doc.setFillColor(...hexRgb(center));doc.circle(x,y,r*.25,'F');
+}
+function seasonalArt(doc,month,x,y,w,h,accent){
+ const palettesArt=[
+  ['#ffffff','#b8e3e7','#477d87'],['#f7b7c8','#e94c79','#fff0f4'],['#9bc879','#f7df83','#477d48'],['#f8c6a5','#f5e1b4','#b46d4a'],
+  ['#ffcf55','#fff0a6','#6e9a43'],['#f78a9c','#4ab6a0','#fff0dc'],['#86c7ed','#f6e2a5','#477dba'],['#f8a65a','#ffe2a6','#d06d43'],
+  ['#e7a5bc','#d5b9e8','#648d67'],['#b69ad8','#f4bd73','#69548d'],['#d98d58','#e8bd79','#76513d'],['#d9edf4','#ffffff','#5c839d']
+ ];
+ const p=palettesArt[month];const top=y+9,bottom=y+h-9;
+ // Illustrated seasonal corner clusters; keep the calendar grid clear.
+ if(month===0||month===11){ // snow, evergreens and penguin-like winter shapes
+  for(let i=0;i<5;i++){let xx=x+18+i*12,yy=bottom-5-(i%2)*4;doc.setFillColor(...hexRgb(p[2]));doc.triangle(xx,yy-23,xx-7,yy,xx+7,yy,'F');doc.setFillColor(...hexRgb('#ffffff'));doc.circle(xx,yy-4,2,'F');}
+  doc.setFillColor(...hexRgb('#202f39'));doc.ellipse(x+w-30,bottom-13,7,10,'F');doc.setFillColor(...hexRgb('#ffffff'));doc.ellipse(x+w-30,bottom-10,4,6,'F');doc.setFillColor(...hexRgb('#f3a34b'));doc.triangle(x+w-23,bottom-14,x+w-18,bottom-12,x+w-23,bottom-10,'F');
+  for(let i=0;i<10;i++){let xx=x+20+(i*23)%(w-40),yy=top+8+(i%3)*7;doc.setDrawColor(...hexRgb('#ffffff'));doc.line(xx-2,yy,xx+2,yy);doc.line(xx,yy-2,xx,yy+2);}
+ }else if(month===1){ // hearts and gift
+  for(let i=0;i<5;i++){let xx=x+18+i*10,yy=top+4+(i%2)*7;doc.setFillColor(...hexRgb(p[1]));doc.circle(xx-2,yy,3,'F');doc.circle(xx+2,yy,3,'F');doc.triangle(xx-5,yy+1,xx+5,yy+1,xx,yy+9,'F');}
+  doc.setFillColor(...hexRgb('#e65b82'));doc.rect(x+w-38,bottom-22,22,17,'F');doc.setFillColor(...hexRgb('#f9c4d2'));doc.rect(x+w-29,bottom-22,4,17,'F');doc.rect(x+w-38,bottom-16,22,4,'F');
+ }else if(month===2){ // shamrock garden
+  for(let i=0;i<4;i++){let xx=x+18+i*10,yy=top+9;doc.setFillColor(...hexRgb('#68a85a'));doc.circle(xx-3,yy,4,'F');doc.circle(xx+3,yy,4,'F');doc.circle(xx,yy-4,4,'F');doc.line(xx,yy,xx+2,yy+9);}
+  flower(doc,x+w-28,bottom-15,7,'#f6df83','#e5a83b');
+ }else if(month===4||month===5){ // sunshine, watermelon, flowers
+  doc.setFillColor(...hexRgb('#ffd45e'));doc.circle(x+w-30,top+14,9,'F');for(let a=0;a<8;a++){let an=a*Math.PI/4;doc.setDrawColor(...hexRgb('#e9ad42'));doc.line(x+w-30+Math.cos(an)*12,top+14+Math.sin(an)*12,x+w-30+Math.cos(an)*16,top+14+Math.sin(an)*16);}
+  flower(doc,x+28,bottom-16,8,'#f58eaa','#f6d45f');flower(doc,x+48,bottom-14,6,'#ffffff','#e9b64d');
+  if(month===5){doc.setFillColor(...hexRgb('#55ad70'));doc.ellipse(x+w-45,bottom-13,12,7,'F');doc.setFillColor(...hexRgb('#ee7180'));doc.ellipse(x+w-45,bottom-13,9,5,'F');}
+ }else if(month===6||month===7){ // beach and summer
+  doc.setFillColor(...hexRgb('#f5d46d'));doc.circle(x+w-30,top+15,10,'F');doc.setDrawColor(...hexRgb('#65b7d0'));doc.setLineWidth(1.4);for(let i=0;i<3;i++){doc.arc(x+20+i*10,bottom-13,8,180,360);}
+  flower(doc,x+28,bottom-15,7,'#ff9b9b','#f4d15b');
+ }else if(month===9||month===10){ // autumn leaves and pumpkin
+  for(let i=0;i<5;i++){let xx=x+20+i*9,yy=top+8+(i%2)*4;doc.setFillColor(...hexRgb(i%2?p[0]:p[1]));doc.ellipse(xx,yy,4,7,'F');}
+  doc.setFillColor(...hexRgb('#e88c42'));doc.ellipse(x+w-30,bottom-14,13,9,'F');doc.setFillColor(...hexRgb('#b76b3d'));doc.rect(x+w-31,bottom-25,3,5,'F');doc.setDrawColor(...hexRgb('#b76b3d'));doc.line(x+w-30,bottom-20,x+w-25,bottom-23);
+ }else { // spring flowers and butterflies
+  flower(doc,x+25,top+15,8,'#f5a8bf','#e8c35b');flower(doc,x+w-27,bottom-15,8,'#ffffff','#e8c35b');
+  doc.setDrawColor(...hexRgb(p[2]));doc.line(x+25,top+23,x+25,top+34);doc.line(x+w-27,bottom-7,x+w-27,bottom+1);
+ }
+}
 function decorate(doc,x,y,w,h,style,idx,accent){
- const motifs=['✿','❀','✧','❋','❄','♥','☘','✦'];setText(doc,accent);doc.setFont('times','normal');doc.setFontSize(style==='minimal'?15:22);
- for(let j=0;j<12;j++){let px=x+12+(j*47)%(w-24),py=y+18+Math.floor(j/6)*(h-35);doc.text(motifs[(idx+j)%motifs.length],px,py);}
- doc.setLineWidth(1.2);setDraw(doc,accent);doc.roundedRect(x+5,y+5,w-10,h-10,8,8,'S');
+ doc.setLineWidth(1.4);setDraw(doc,accent);doc.roundedRect(x+5,y+5,w-10,h-10,8,8,'S');
+ seasonalArt(doc,idx,x,y,w,h,accent);
+ // Small colored seasonal corner accents, leaving the writing grid unobstructed.
+ setFill(doc,accent);doc.circle(x+12,y+12,2,'F');doc.circle(x+w-12,y+12,2,'F');doc.circle(x+12,y+h-12,2,'F');doc.circle(x+w-12,y+h-12,2,'F');
 }
 function createPdf(){
  const year=Number($('year').value);if(!Number.isInteger(year)||year<1900||year>2200){$('status').textContent='Please enter a year between 1900 and 2200.';return}
