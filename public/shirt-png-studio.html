@@ -49,11 +49,20 @@ async function makePng(source){
      ctx.putImageData(im,0,0);
     }
     if(url)URL.revokeObjectURL(url);
-    canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export failed')),'image/png');
+    canvas.toBlob(async b=>{if(!b){reject(new Error('PNG export failed'));return;}try{resolve(await withDpi300(b));}catch(e){reject(e)}},'image/png');
    }catch(e){if(url)URL.revokeObjectURL(url);reject(e);}
   };
   img.onerror=()=>{if(url)URL.revokeObjectURL(url);reject(new Error('Could not render artwork'));};
  });
+}
+async function withDpi300(blob){
+ const src=new Uint8Array(await blob.arrayBuffer()),view=new DataView(src.buffer,src.byteOffset,src.byteLength);
+ if(src.length<33||view.getUint32(8)!==13||String.fromCharCode(...src.slice(12,16))!=='IHDR')throw new Error('Invalid PNG output');
+ const ppm=11811,data=new Uint8Array(9),dv=new DataView(data.buffer);dv.setUint32(0,ppm);dv.setUint32(4,ppm);data[8]=1;
+ const type=new TextEncoder().encode('pHYs'),raw=new Uint8Array(13);raw.set(type);raw.set(data,4);let crc=0xffffffff;
+ for(const byte of raw){crc^=byte;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
+ const chunk=new Uint8Array(21),cv=new DataView(chunk.buffer);cv.setUint32(0,9);chunk.set(type,4);chunk.set(data,8);cv.setUint32(17,crc);
+ const out=new Uint8Array(src.length+21);out.set(src.slice(0,33));out.set(chunk,33);out.set(src.slice(33),54);return new Blob([out],{type:'image/png'});
 }
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 $('png').onclick=async()=>{try{$('aistatus').textContent='Preparing high-resolution transparent PNG…';const blob=await makePng(aiImage);saveBlob(blob,'coloring-magic-ai-shirt-design-'+$('size').value+'x'+Math.round(Number($('size').value)*1.2)+'px-300dpi.png');$('aistatus').textContent='PNG exported with 300 DPI metadata. Check dimensions and transparency in your image editor before printing.'}catch(e){$('aistatus').textContent=e.message}};
