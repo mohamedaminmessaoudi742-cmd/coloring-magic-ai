@@ -83,7 +83,7 @@ export default {
         const text = typeof result?.response === "string" ? result.response : "";
         if (!text.trim()) throw new Error("No text returned");
         await completeAiLimit(request, env, limit.reservationId);
-        const episodeTitle = task === "episode" ? (text.match(/(?:Episode title|Title):\\s*([^\\n]+)/i)?.[1]?.trim() || "Episode " + (Number(body.episodeNumber) || 1)) : undefined;
+        const episodeTitle = task === "episode" ? (text.match(/(?:Episode title|Title):\s*([^\n]+)/i)?.[1]?.trim() || "Episode " + (Number(body.episodeNumber) || 1)) : undefined;
         return json({ text, title: episodeTitle, remaining: limit.remaining });
       } catch {
         const refunded = await refundAiLimit(request, env, limit.reservationId);
