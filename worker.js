@@ -55,18 +55,43 @@ function json(data, status = 200) {
 
 async function readJsonLimited(request) {
   const declared = Number(request.headers.get("content-length") || 0);
-  if (declared > 8192) {
+  const maxBytes = 8192;
+  if (declared > maxBytes) {
     const error = new Error("Request body is too large.");
     error.status = 413;
     throw error;
   }
-  const raw = await request.text();
-  if (raw.length > 8192) {
-    const error = new Error("Request body is too large.");
-    error.status = 413;
+  if (!request.body) {
+    const error = new Error("Invalid JSON.");
+    error.status = 400;
     throw error;
   }
-  try { return JSON.parse(raw); }
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        const error = new Error("Request body is too large.");
+        error.status = 413;
+        throw error;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try { return JSON.parse(new TextDecoder().decode(bytes)); }
   catch {
     const error = new Error("Invalid JSON.");
     error.status = 400;
