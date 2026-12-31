@@ -3,6 +3,10 @@ const MODEL = "@cf/black-forest-labs/flux-1-schnell";
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/usage") {
+      if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
+      return getAiUsage(request, env);
+    }
     if (url.pathname === "/api/shirt-generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
       let body;
@@ -99,6 +103,15 @@ async function readJsonLimited(request) {
   }
 }
 
+async function getAiUsage(request, env) {
+  if (!env.DAILY_LIMITER) return json({ error: "Generation protection is temporarily unavailable." }, 503);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
+  const response = await stub.fetch("https://rate-limit/usage", { method: "GET" });
+  if (!response.ok) return json({ error: "Could not read generation usage." }, 503);
+  return json(await response.json());
+}
+
 async function enforceAiLimit(request, env, product) {
   if (!env.DAILY_LIMITER) return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -137,8 +150,15 @@ async function refundAiLimit(request, env) {
 export class DailyLimiter {
   constructor(state) { this.state = state; }
   async fetch(request) {
+    const path = new URL(request.url).pathname;
+    if (request.method === "GET" && path === "/usage") {
+      const saved = await this.state.storage.get("usage") || {};
+      const day = new Date().toISOString().slice(0, 10);
+      const daily = saved.day === day ? (saved.daily || 0) : 0;
+      return json({ remaining: Math.max(0, 3 - daily), limit: 3, used: daily, reset: "UTC midnight" });
+    }
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-    if (new URL(request.url).pathname === "/refund") {
+    if (path === "/refund") {
       try {
         await this.state.storage.transaction(async txn => {
           const saved = await txn.get("usage") || {};
