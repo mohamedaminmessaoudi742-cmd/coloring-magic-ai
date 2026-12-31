@@ -9,19 +9,18 @@ export default {
       try { body = await readJsonLimited(request); } catch (error) { return json({ error: error.message || "Invalid JSON." }, error.status || 400); }
       const idea = typeof body.idea === "string" ? body.idea.trim() : "";
       const style = typeof body.style === "string" ? body.style.slice(0, 60) : "bold colorful graphic";
-      const headline = typeof body.headline === "string" ? body.headline.trim().slice(0, 40) : "";
       if (!idea || idea.length > 500) return json({ error: "Describe your design in 1–500 characters." }, 400);
       const limit = await enforceAiLimit(request, env, "shirt");
       if (limit instanceof Response) return limit;
-      const prompt = "Create a premium standalone T-shirt print graphic, isolated centered composition, " + style + ". Concept: " + idea + ". " +
-        (headline ? "Include this exact short readable text: " + headline + ". " : "Do not include any text. ") +
+      const prompt = "Create a premium standalone T-shirt print graphic, isolated centered composition, " + style + ". Concept: " + idea + ". Do not include any text, letters, numbers, typography, logos or signatures. " +
         "Highly polished commercial-quality illustration, rich coordinated colors, crisp clean edges, strong readable silhouette, intricate tasteful details, balanced composition, print-ready artwork. No mockup, no shirt, no person, no fabric, no scene, no watermark, no brand logo, no copyrighted character. Plain pure white background.";
       try {
         const result = await env.AI.run(MODEL, { prompt, steps: 4 });
         if (!result || !result.image) throw new Error("No image returned");
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
-        return json({ error: "AI design generation is temporarily unavailable. Check your Cloudflare AI binding and usage limits." }, 503);
+        await refundAiLimit(request, env);
+        return json({ error: "AI design generation is temporarily unavailable. Your daily generation credit was refunded." }, 503);
       }
     }
     if (url.pathname === "/api/generate") {
@@ -40,7 +39,8 @@ export default {
         if (!result || !result.image) throw new Error("No image returned");
         return json({ image: "data:image/jpeg;base64," + result.image, remaining: limit.remaining });
       } catch {
-        return json({ error: "Image generation is temporarily unavailable. Please try again later." }, 503);
+        await refundAiLimit(request, env);
+        return json({ error: "Image generation is temporarily unavailable. Your daily generation credit was refunded." }, 503);
       }
     }
     return env.ASSETS.fetch(request);
@@ -121,12 +121,38 @@ async function enforceAiLimit(request, env, product) {
   return { remaining: Number.isFinite(data.remaining) ? data.remaining : 0 };
 }
 
+async function refundAiLimit(request, env) {
+  if (!env.DAILY_LIMITER) return;
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
+  try {
+    await stub.fetch("https://rate-limit/refund", { method: "POST" });
+  } catch {
+    // Preserve the original generation error if the refund call itself fails.
+  }
+}
+
 /* Per-IP protection: 4 AI requests per minute and 3 per UTC day,
    shared across the coloring-page and shirt-design generators. */
 export class DailyLimiter {
   constructor(state) { this.state = state; }
   async fetch(request) {
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+    if (new URL(request.url).pathname === "/refund") {
+      try {
+        await this.state.storage.transaction(async txn => {
+          const saved = await txn.get("usage") || {};
+          const day = new Date().toISOString().slice(0, 10);
+          if (saved.day === day && saved.daily > 0) {
+            saved.daily -= 1;
+            await txn.put("usage", saved);
+          }
+        });
+        return json({ refunded: true });
+      } catch {
+        return json({ error: "Refund failed." }, 503);
+      }
+    }
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
     const minute = Math.floor(now / 60000);
