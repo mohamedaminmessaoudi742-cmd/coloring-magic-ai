@@ -99,6 +99,20 @@ test("missing Workers AI binding fails clearly without consuming a credit", asyn
   assert.equal(usage.used, 0);
 });
 
+test("generation fails closed when limiter omits a reservation ID", async () => {
+  let aiCalls = 0;
+  const env = makeEnv(async () => { aiCalls++; return { image: "unused" }; });
+  env.DAILY_LIMITER.get = () => ({
+    fetch: async () => new Response(JSON.stringify({ allowed: true, remaining: 2 }), {
+      status: 200, headers: { "content-type": "application/json" }
+    })
+  });
+  const response = await worker.fetch(post("/api/generate", { prompt: "A fox in a garden" }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /valid reservation/);
+  assert.equal(aiCalls, 0);
+});
+
 test("usage endpoint returns JSON 503 when Durable Object is unavailable", async () => {
   const env = makeEnv(async () => ({ image: "unused" }));
   env.DAILY_LIMITER.get = () => { throw new Error("simulated Durable Object lookup outage"); };
