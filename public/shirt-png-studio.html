@@ -36,8 +36,20 @@ $('ai').onclick=async()=>{
  const idea=$('idea').value.trim();
  if(!idea){$('aistatus').textContent='Write a design idea first.';$('idea').focus();return;}
  if(idea.length>350){$('aistatus').textContent='Keep the design idea under 350 characters.';return;}
- const btn=$('ai'),total=Number($('batch').value);
+ const btn=$('ai');
+ let usage;
+ try{
+  const usageResponse=await fetch('/api/usage',{cache:'no-store'});
+  usage=await usageResponse.json();
+  if(!usageResponse.ok||!Number.isFinite(usage.remaining))throw new Error(usage.error||'Could not verify remaining AI credits.');
+ }catch(error){
+  $('aistatus').textContent='Cannot verify AI credits: '+error.message+' Please try again.';
+  return;
+ }
+ const requested=Number($('batch').value),total=Math.min(requested,Math.max(0,Math.floor(usage.remaining)));
+ if(total<1){$('aistatus').textContent='No AI generations remaining today on this network. Please try again after the daily reset.';return;}
  btn.disabled=true;aiImages=[];aiImage=null;showGallery();
+ if(total<requested)$('aistatus').textContent='Only '+total+' AI credit(s) remain, so generating '+total+' variation(s).';
  let failed=false;
  try{
   for(let i=0;i<total;i++){
