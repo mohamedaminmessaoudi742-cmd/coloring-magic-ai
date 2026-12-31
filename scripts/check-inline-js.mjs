@@ -28,7 +28,7 @@ if (activityBook.includes("'+tr(10)+'")) {
   console.error("activity-book.html contains a leaked translation expression.");
 }
 const coverUsesLocalizedSubtitle = activityBook.includes("const coverSubtitle=tr(10);") &&
-  activityBook.includes('<p class="cover-sub">'+coverSubtitle+'</p>');
+  activityBook.includes("coverSubtitle+'</p>");
 if (!coverUsesLocalizedSubtitle) {
   failed++;
   console.error("activity-book.html cover subtitle must use the selected language translation.");
