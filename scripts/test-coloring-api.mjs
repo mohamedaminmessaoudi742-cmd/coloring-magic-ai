@@ -164,3 +164,31 @@ test("shirt endpoint reports missing AI binding without consuming a credit", asy
   }), env)).json();
   assert.equal(usage.used, 0);
 });
+
+test("generation endpoints reject unsupported methods", async () => {
+  const env = makeEnv(async () => ({ image: "unused" }));
+  for (const endpoint of ["/api/generate", "/api/shirt-generate"]) {
+    const response = await worker.fetch(new Request("https://site.test" + endpoint, {
+      method: "GET"
+    }), env);
+    assert.equal(response.status, 405);
+    assert.match((await response.json()).error, /Method not allowed/);
+  }
+});
+
+test("malformed JSON is rejected before AI or credit use", async () => {
+  let calls = 0;
+  const env = makeEnv(async () => { calls++; return { image: "unused" }; });
+  const response = await worker.fetch(new Request("https://site.test/api/shirt-generate", {
+    method: "POST",
+    headers: { "content-type": "application/json", "CF-Connecting-IP": "198.51.100.8" },
+    body: "{not-json"
+  }), env);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Invalid JSON/);
+  assert.equal(calls, 0);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+});
