@@ -14,7 +14,10 @@ export default {
       const idea = typeof body.idea === "string" ? body.idea.trim() : "";
       const style = typeof body.style === "string" ? body.style.slice(0, 60) : "bold colorful graphic";
       if (!idea || idea.length > 500) return json({ error: "Describe your design in 1–500 characters." }, 400);
-      const limit = await enforceAiLimit(request, env, "shirt");
+      if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Image generation is not configured on this deployment. Enable the Workers AI binding and redeploy." }, 503);
+      let limit;
+      try { limit = await enforceAiLimit(request, env, "shirt"); }
+      catch { return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503); }
       if (limit instanceof Response) return limit;
       const prompt = "Create a premium standalone T-shirt print graphic, isolated centered composition, " + style + ". Concept: " + idea + ". Do not include any text, letters, numbers, typography, logos or signatures. " +
         "Highly polished commercial-quality illustration, rich coordinated colors, crisp clean edges, strong readable silhouette, intricate tasteful details, balanced composition, print-ready artwork. No mockup, no shirt, no person, no fabric, no scene, no watermark, no brand logo, no copyrighted character. Plain pure white background.";
@@ -34,7 +37,10 @@ export default {
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
       const style = body.style === "simple" ? "simple" : "detailed";
       if (!prompt || prompt.length > 700) return json({ error: "Please enter a prompt (maximum 700 characters)." }, 400);
-      const limit = await enforceAiLimit(request, env, "coloring");
+      if (!env.AI || typeof env.AI.run !== "function") return json({ error: "Image generation is not configured on this deployment. Enable the Workers AI binding and redeploy." }, 503);
+      let limit;
+      try { limit = await enforceAiLimit(request, env, "coloring"); }
+      catch { return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503); }
       if (limit instanceof Response) return limit;
       const detail = style === "simple" ? "simple large shapes, bold clean outlines, open spaces, low detail" : "intricate but clearly separated details, decorative patterns, rich composition suitable for adult coloring";
       const fullPrompt = "Create a printable coloring-book page. " + prompt + ". Cute polished illustration, black ink outlines on a pure white background, " + detail + ". Strict monochrome black and white line art only, no color, no grayscale, no shading, no gradients, no text, no watermark, no frame. Centered portrait composition with clean closed outlines and plenty of white space.";
@@ -107,31 +113,39 @@ async function getAiUsage(request, env) {
   if (!env.DAILY_LIMITER) return json({ error: "Generation protection is temporarily unavailable." }, 503);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const stub = env.DAILY_LIMITER.get(env.DAILY_LIMITER.idFromName(ip));
-  const response = await stub.fetch("https://rate-limit/usage", { method: "GET" });
-  if (!response.ok) return json({ error: "Could not read generation usage." }, 503);
-  return json(await response.json());
+  try {
+    const response = await stub.fetch("https://rate-limit/usage", { method: "GET" });
+    if (!response.ok) return json({ error: "Could not read generation usage." }, 503);
+    return json(await response.json());
+  } catch {
+    return json({ error: "Could not read generation usage. Please try again later." }, 503);
+  }
 }
 
 async function enforceAiLimit(request, env, product) {
   if (!env.DAILY_LIMITER) return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const id = env.DAILY_LIMITER.idFromName(ip);
-  const stub = env.DAILY_LIMITER.get(id);
-  const response = await stub.fetch("https://rate-limit/check", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ product })
-  });
-  if (response.status === 429) {
-    const data = await response.json();
-    return new Response(JSON.stringify(data), {
-      status: 429,
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "retry-after": String(data.retryAfter || 60) }
+  try {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const id = env.DAILY_LIMITER.idFromName(ip);
+    const stub = env.DAILY_LIMITER.get(id);
+    const response = await stub.fetch("https://rate-limit/check", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ product })
     });
+    if (response.status === 429) {
+      const data = await response.json();
+      return new Response(JSON.stringify(data), {
+        status: 429,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "retry-after": String(data.retryAfter || 60) }
+      });
+    }
+    if (!response.ok) return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
+    const data = await response.json();
+    return { remaining: Number.isFinite(data.remaining) ? data.remaining : 0 };
+  } catch {
+    return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
   }
-  if (!response.ok) return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
-  const data = await response.json();
-  return { remaining: Number.isFinite(data.remaining) ? data.remaining : 0 };
 }
 
 async function refundAiLimit(request, env) {
