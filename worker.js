@@ -146,7 +146,7 @@ async function enforceAiLimit(request, env, product) {
     }
     if (!response.ok) return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
     const data = await response.json();
-    return { remaining: Number.isFinite(data.remaining) ? data.remaining : 0 };
+    return { remaining: Number.isFinite(data.remaining) ? data.remaining : 0, reservationId: typeof data.reservationId === "string" ? data.reservationId : "" };
   } catch {
     return json({ error: "Generation protection is temporarily unavailable. Please try again later." }, 503);
   }
