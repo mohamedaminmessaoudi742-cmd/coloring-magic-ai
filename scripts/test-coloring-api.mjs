@@ -84,3 +84,29 @@ test("shirt and coloring endpoints share the same daily limit", async () => {
   const blocked = await worker.fetch(post("/api/generate", { prompt: "Another fox" }), env);
   assert.equal(blocked.status, 429);
 });
+
+test("missing Workers AI binding fails clearly without consuming a credit", async () => {
+  const env = makeEnv(async () => ({ image: "unused" }));
+  delete env.AI;
+  const response = await worker.fetch(post("/api/generate", {
+    prompt: "A fox in a garden"
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /Workers AI binding/);
+  const usage = await (await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env)).json();
+  assert.equal(usage.used, 0);
+});
+
+test("usage endpoint returns JSON 503 when Durable Object is unavailable", async () => {
+  const env = makeEnv(async () => ({ image: "unused" }));
+  env.DAILY_LIMITER.get = () => ({
+    fetch: async () => { throw new Error("simulated Durable Object outage"); }
+  });
+  const response = await worker.fetch(new Request("https://site.test/api/usage", {
+    headers: { "CF-Connecting-IP": "198.51.100.8" }
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /Could not read generation usage/);
+});
