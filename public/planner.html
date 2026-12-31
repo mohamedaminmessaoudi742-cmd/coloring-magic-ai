@@ -33,9 +33,11 @@ label{font:700 12px system-ui;color:#625566}input,select{width:100%;padding:12px
 <div class="field"><label for="region">HOLIDAY REGION</label><select id="region"><option value="US">United States</option><option value="PL">Poland</option><option value="UK">United Kingdom (England & Wales)</option><option value="none">No public holidays</option></select></div>
 <div class="field"><label for="style">DESIGN COLLECTION</label><select id="style"><option value="seasonal">Seasonal wonderland (different each month)</option><option value="garden">Garden & flowers</option><option value="cute">Cute and playful</option><option value="minimal">Elegant minimal</option></select></div>
 <div class="field"><label for="weekstart">WEEK STARTS ON</label><select id="weekstart"><option value="0">Sunday</option><option value="1">Monday</option></select></div>
-<div class="field full"><label for="title">OPTIONAL COVER TITLE</label><input id="title" maxlength="48" placeholder="My 2027 Calendar (optional)"></div>
+<div class="field"><label for="paper">PAPER SIZE</label><select id="paper"><option value="a4">A4 — International</option><option value="letter">US Letter</option><option value="a3">A3 — Large print</option></select></div>
+<div class="field full"><label for="title">OPTIONAL CALENDAR TITLE</label><input id="title" maxlength="48" placeholder="My 2027 Calendar (optional)"></div>
+<div class="field full"><label for="events">YOUR PERSONAL EVENTS (ONE PER LINE)</label><textarea id="events" rows="4" placeholder="2027-02-14 Valentine's Day&#10;2027-05-22 Family picnic&#10;2027-09-01 First day of school"></textarea><small style="color:#817582;font:12px system-ui">Use YYYY-MM-DD followed by the event name. These appear inside the matching date boxes.</small></div>
 </div>
-<div class="preview"><strong>Your PDF includes</strong><ul><li>12 beautifully decorated monthly pages, one month per page.</li><li>Correct dates and weekdays for the selected year.</li><li>Large writing spaces inside each day.</li><li>Optional public holidays for your selected region.</li><li>High-quality landscape pages, ready to print.</li></ul></div>
+<div class="preview"><strong>Your PDF includes</strong><ul><li>12 beautifully decorated monthly pages, one month per page.</li><li>Correct dates and weekdays for the selected year.</li><li>Large writing spaces inside each day.</li><li>Optional public holidays plus your own birthdays, appointments and special dates.</li><li>A4, US Letter or A3 print sizing.</li><li>High-quality landscape pages, ready to print.</li></ul></div>
 <div class="actions"><button id="generate">Create my Calendar PDF</button><span id="status" role="status">No account or signup needed.</span></div>
 </section><p class="foot">Made for your plans, memories and little everyday moments. ✿</p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -126,7 +128,8 @@ function decorate(doc,x,y,w,h,style,idx,accent){
 function createPdf(){
  const year=Number($('year').value);if(!Number.isInteger(year)||year<1900||year>2200){$('status').textContent='Please enter a year between 1900 and 2200.';return}
  if(!window.jspdf){$('status').textContent='PDF library did not load. Please refresh and try again.';return}
- const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const region=$('region').value,style=$('style').value,start=Number($('weekstart').value),title=$('title').value.trim(),holidays=holidayMap(year,region);
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:$('paper').value});const region=$('region').value,style=$('style').value,start=Number($('weekstart').value),title=$('title').value.trim(),holidays=holidayMap(year,region);
+ const events={};$('events').value.split(/\\n/).forEach(line=>{let match=line.trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})\\s+(.+)$/);if(match&&Number(match[1])===year){let mo=Number(match[2])-1,da=Number(match[3]);if(mo>=0&&mo<12&&da>=1&&da<=new Date(year,mo+1,0).getDate()){(events[mo+'-'+da]??=[]).push(match[4]);}}});
  const labels=start===0?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
  const headerColors=['#e78ba6','#e9a34f','#9bbd70','#70aaa2','#79a6d0','#a88ac4','#d18a9d'];
  const softColors=['#fff5f7','#fff8ee','#f5faef','#f0f9f7','#f1f6fc','#f7f2fb','#fff4f1'];
@@ -150,7 +153,7 @@ function createPdf(){
    setFill(doc,tint);doc.rect(x,y,cw,rh,'F');setDraw(doc,bg);doc.setLineWidth(.55);doc.rect(x,y,cw,rh,'S');
    if(day>0&&day<=days){
     setText(doc,(col===0||col===6)?accent:'#34413f');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text(String(day),x+3,y+6);
-    let hol=holidays[m+'-'+day];if(hol){setFill(doc,bg);doc.roundedRect(x+2,y+9,cw-4,Math.min(8,rh-10),1,1,'F');setText(doc,accent);doc.setFont('helvetica','italic');doc.setFontSize(5.8);let lines=doc.splitTextToSize(hol.join(', '),cw-6);doc.text(lines.slice(0,2),x+3,y+13);}
+    let hol=holidays[m+'-'+day]||[];let personal=events[m+'-'+day]||[];let notes=[...hol,...personal];if(notes.length){setFill(doc,bg);doc.roundedRect(x+2,y+9,cw-4,Math.min(14,rh-10),1,1,'F');setText(doc,accent);doc.setFont('helvetica','italic');doc.setFontSize(5.4);let lines=doc.splitTextToSize(notes.join(' · '),cw-6);doc.text(lines.slice(0,3),x+3,y+13);}
    }
   }
   // Extra illustrated flower stickers in the outer margins.
