@@ -27,7 +27,7 @@ export default {
     if (url.pathname === "/api/generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
       let body;
-      try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
+      try { body = await readJsonLimited(request); } catch (error) { return json({ error: error.message || "Invalid JSON." }, error.status || 400); }
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
       const style = body.style === "simple" ? "simple" : "detailed";
       if (!prompt || prompt.length > 700) return json({ error: "Please enter a prompt (maximum 700 characters)." }, 400);
