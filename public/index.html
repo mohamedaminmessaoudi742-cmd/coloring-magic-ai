@@ -134,10 +134,30 @@
   });
   function svgData(){const svg=document.getElementById('art').cloneNode(true);svg.setAttribute('xmlns','http://www.w3.org/2000/svg');return new XMLSerializer().serializeToString(svg);}
   function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  async function addPngDpi(blob,dpi=300){
+    const src=new Uint8Array(await blob.arrayBuffer()),view=new DataView(src.buffer,src.byteOffset,src.byteLength);
+    if(src.length<33||view.getUint32(8)!==13||String.fromCharCode(...src.slice(12,16))!=='IHDR')throw new Error('Invalid PNG data');
+    const ppm=Math.round(dpi/0.0254),data=new Uint8Array(9),dv=new DataView(data.buffer);dv.setUint32(0,ppm);dv.setUint32(4,ppm);data[8]=1;
+    const type=new TextEncoder().encode('pHYs'),raw=new Uint8Array(13);raw.set(type);raw.set(data,4);let crc=0xffffffff;
+    for(const byte of raw){crc^=byte;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
+    const chunk=new Uint8Array(21),cv=new DataView(chunk.buffer);cv.setUint32(0,9);chunk.set(type,4);chunk.set(data,8);cv.setUint32(17,crc);
+    const out=new Uint8Array(src.length+21);out.set(src.slice(0,33));out.set(chunk,33);out.set(src.slice(33),54);return new Blob([out],{type:'image/png'});
+  }
+  async function exportPrintPng(source){
+    const img=new Image();img.src=source;await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=2550;canvas.height=3300;const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    const scale=Math.min(canvas.width/img.width,canvas.height/img.height),w=img.width*scale,h=img.height*scale;
+    ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('PNG export failed');
+    return addPngDpi(blob,300);
+  }
   document.getElementById('png').addEventListener('click',async()=>{
-    if(currentImageData){const response=await fetch(currentImageData);downloadBlob(await response.blob(),'coloring-magic-ai.png');return;}
-    const source=svgData();const image=new Image();const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
-    image.onload=()=>{const canvas=document.createElement('canvas');canvas.width=2550;canvas.height=3300;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>{downloadBlob(blob,'coloring-magic-ai-sample.png');URL.revokeObjectURL(url);},'image/png');};image.onerror=()=>{URL.revokeObjectURL(url);alert('Could not export this image in your browser.');};image.src=url;
+    try{
+      const source=currentImageData||'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgData());
+      const blob=await exportPrintPng(source);downloadBlob(blob,'coloring-magic-ai-print-2550x3300-300dpi.png');
+      statusBox.textContent=currentImageData?'Print-size PNG exported at 2550 × 3300 px with 300 DPI metadata. Source artwork was AI-generated at lower resolution and has been upscaled.':'Vector sample exported at 2550 × 3300 px with 300 DPI metadata.';
+    }catch(error){statusBox.textContent='PNG export failed: '+error.message;}
   });
   document.getElementById('pdf').addEventListener('click',()=>{
     const w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print or save as PDF.');return;}
